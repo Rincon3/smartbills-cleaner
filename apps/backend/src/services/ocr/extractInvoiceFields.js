@@ -1,30 +1,34 @@
+const NOT_FOUND = "No identificado";
 const MONEY_CANDIDATE =
-  /(?:\$\s*)?(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})|\d+[.,]\d{2}|\d{4,})/;
+  /(?:\$\s*)?(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+[.,]\d{1,2}|\d{4,})/;
 
 export function parseMoney(raw) {
   if (raw == null) {
     return null;
   }
 
-  let value = String(raw).trim().replace(/\s/g, "");
+  let value = String(raw)
+    .trim()
+    .replace(/\s/g, "")
+    .replace(/[$]/g, "")
+    .replace(/cop|usd|eur/gi, "");
 
-  if (!value) {
+  if (!value || !/\d/.test(value)) {
     return null;
   }
 
-  const hasDecimalComma = /,\d{1,2}$/.test(value);
-  const hasThousandDots = /\.\d{3}/.test(value);
+  const commaDecimal = /,\d{1,2}$/.test(value);
+  const dotGroups = value.match(/\./g)?.length || 0;
+  const endsWithThousandGroup = /\.\d{3}$/.test(value);
 
-  if (hasDecimalComma) {
+  if (commaDecimal) {
     value = value.replace(/\./g, "").replace(",", ".");
-  } else if (value.includes(",") && !value.includes(".")) {
-    value = value.replace(",", ".");
-  } else {
+  } else if (value.includes(",") && value.includes(".")) {
     value = value.replace(/,/g, "");
-  }
-
-  if (hasThousandDots && !hasDecimalComma && /^\d+\.\d{3}$/.test(String(raw).replace(/\s/g, ""))) {
-    value = String(raw).replace(/\s/g, "").replace(/\./g, "");
+  } else if (dotGroups > 1 || endsWithThousandGroup) {
+    value = value.replace(/[.,]/g, "");
+  } else if (value.includes(",") && !value.includes(".")) {
+    value = /,\d{3}$/.test(value) ? value.replace(/,/g, "") : value.replace(",", ".");
   }
 
   const amount = Number(value.replace(/[^\d.-]/g, ""));
@@ -145,6 +149,44 @@ function extractInvoiceNumber(text) {
   return fallback?.[1] || null;
 }
 
+function extractDueDate(text) {
+  return parseDate(
+    findLabeledValue(
+      text,
+      ["fecha de vencimiento", "vencimiento", "fecha l[ií]mite de pago", "fecha l[ií]mite", "due date"],
+      /[:.-]?\s*(\d{1,4}[/-]\d{1,2}[/-]\d{1,4})/
+    )
+  );
+}
+
+function dateField(label, value, confidence) {
+  if (!value) {
+    return { label, value: NOT_FOUND, confidence: 0.25 };
+  }
+  return { label, value, confidence };
+}
+
+function buildFields({ supplier, taxId, issueDate, dueDate, subtotal, vat, total, documentNumber, foundConfidence = 0.84 }) {
+  const cleanedTaxId = String(taxId || "").replace(/\s/g, "");
+  const fields = [];
+
+  if (documentNumber) {
+    fields.push({ label: "Numero de factura", value: documentNumber, confidence: Math.max(foundConfidence, 0.87) });
+  }
+
+  fields.push(
+    { label: "Proveedor", value: supplier, confidence: supplier === "Proveedor no identificado" ? 0.35 : foundConfidence },
+    { label: "NIT", value: cleanedTaxId || "No detectado", confidence: cleanedTaxId && cleanedTaxId !== "No detectado" ? foundConfidence : 0.25 },
+    dateField("Fecha", issueDate, foundConfidence),
+    dateField("Fecha de vencimiento", dueDate, foundConfidence),
+    { label: "Subtotal", value: (subtotal ?? 0).toFixed(2), confidence: subtotal != null ? foundConfidence : 0.3 },
+    { label: "IVA", value: (vat ?? 0).toFixed(2), confidence: vat != null ? foundConfidence : 0.3 },
+    { label: "Total", value: (total ?? 0).toFixed(2), confidence: total != null ? foundConfidence : 0.28 }
+  );
+
+  return fields;
+}
+
 function scoreField(value, weight) {
   if (value == null || value === "" || value === "Proveedor no identificado") {
     return 0.2 * weight;
@@ -156,10 +198,16 @@ export function extractInvoiceFields(ocrText, { invoiceNumberHint } = {}) {
   const text = normalize(ocrText);
   const taxId = extractTaxId(text);
 
-  const issueDate =
-    parseDate(findLabeledValue(text, ["fecha de emisi[oó]n", "fecha emisi[oó]n", "fecha"], /[:.-]?\s*(\d{1,4}[/-]\d{1,2}[/-]\d{1,4})/)) ||
-    parseDate((text.match(/\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b/) || [])[1]) ||
-    new Date().toISOString().slice(0, 10);
+  const dueDate = extractDueDate(text);
+  const labeledIssue = parseDate(
+    findLabeledValue(
+      text,
+      ["fecha de emisi[oó]n", "fecha emisi[oó]n", "fecha(?!\\s+de\\s+vencimiento)"],
+      /[:.-]?\s*(\d{1,4}[/-]\d{1,2}[/-]\d{1,4})/
+    )
+  );
+  const looseDate = parseDate((text.match(/\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b/) || [])[1]);
+  const issueDate = labeledIssue || (looseDate && looseDate !== dueDate ? looseDate : null);
 
   let total = findLabeledMoney(text, ["total a pagar", "valor total", "total factura", "grand total", "total"]);
   let vat = findLabeledMoney(text, ["iva", "impuesto", "tax"]);
@@ -183,18 +231,16 @@ export function extractInvoiceFields(ocrText, { invoiceNumberHint } = {}) {
   const documentNumber = invoiceNumberHint || extractInvoiceNumber(text);
   const cleanedTaxId = String(taxId).replace(/\s/g, "");
 
-  const fields = [
-    { label: "Proveedor", value: supplier, confidence: supplier === "Proveedor no identificado" ? 0.35 : 0.86 },
-    { label: "NIT", value: cleanedTaxId || "No detectado", confidence: cleanedTaxId ? 0.9 : 0.25 },
-    { label: "Fecha", value: issueDate, confidence: 0.8 },
-    { label: "Subtotal", value: (subtotal ?? 0).toFixed(2), confidence: subtotal != null ? 0.84 : 0.3 },
-    { label: "IVA", value: (vat ?? 0).toFixed(2), confidence: vat != null ? 0.82 : 0.3 },
-    { label: "Total", value: (total ?? 0).toFixed(2), confidence: total != null ? 0.88 : 0.28 }
-  ];
-
-  if (documentNumber) {
-    fields.unshift({ label: "Numero de factura", value: documentNumber, confidence: 0.87 });
-  }
+  const fields = buildFields({
+    supplier,
+    taxId: cleanedTaxId,
+    issueDate,
+    dueDate,
+    subtotal,
+    vat,
+    total,
+    documentNumber
+  });
 
   const averageConfidence = Number(
     (
@@ -217,6 +263,7 @@ export function extractInvoiceFields(ocrText, { invoiceNumberHint } = {}) {
     vat: vat ?? 0,
     total: total ?? 0,
     documentNumber,
+    dueDate,
     fields,
     averageConfidence,
     missingCore
@@ -229,7 +276,7 @@ export function mergeExtractedFields(ruleResult, llmResult) {
   }
 
   const next = { ...ruleResult };
-  const keys = ["supplier", "taxId", "issueDate", "subtotal", "vat", "total", "documentNumber"];
+  const keys = ["supplier", "taxId", "issueDate", "dueDate", "subtotal", "vat", "total", "documentNumber"];
 
   for (const key of keys) {
     const candidate = llmResult[key];
@@ -245,7 +292,7 @@ export function mergeExtractedFields(ruleResult, llmResult) {
       continue;
     }
 
-    if (key === "issueDate") {
+    if (key === "issueDate" || key === "dueDate") {
       next[key] = parseDate(candidate) || next[key];
       continue;
     }
@@ -253,17 +300,17 @@ export function mergeExtractedFields(ruleResult, llmResult) {
     next[key] = String(candidate).trim();
   }
 
-  next.fields = [
-    ...(next.documentNumber
-      ? [{ label: "Numero de factura", value: next.documentNumber, confidence: 0.9 }]
-      : []),
-    { label: "Proveedor", value: next.supplier, confidence: 0.9 },
-    { label: "NIT", value: next.taxId, confidence: next.taxId && next.taxId !== "No detectado" ? 0.92 : 0.3 },
-    { label: "Fecha", value: next.issueDate, confidence: 0.88 },
-    { label: "Subtotal", value: Number(next.subtotal).toFixed(2), confidence: 0.88 },
-    { label: "IVA", value: Number(next.vat).toFixed(2), confidence: 0.88 },
-    { label: "Total", value: Number(next.total).toFixed(2), confidence: 0.92 }
-  ];
+  next.fields = buildFields({
+    supplier: next.supplier,
+    taxId: next.taxId,
+    issueDate: next.issueDate,
+    dueDate: next.dueDate,
+    subtotal: next.subtotal,
+    vat: next.vat,
+    total: next.total,
+    documentNumber: next.documentNumber,
+    foundConfidence: 0.9
+  });
 
   next.missingCore = !next.taxId || next.taxId === "No detectado" || !next.total;
   next.averageConfidence = next.missingCore ? 0.55 : 0.91;

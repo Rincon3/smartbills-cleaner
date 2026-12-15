@@ -41,9 +41,54 @@ test("identifica proveedor aunque el OCR entregue una sola linea", () => {
 test("parsea montos colombianos y fechas latinas", () => {
   assert.equal(parseMoney("1.234.567,89"), 1234567.89);
   assert.equal(parseMoney("1190000.00"), 1190000);
+  assert.equal(parseMoney("139.820"), 139820);
+  assert.equal(parseMoney("$ 139.820"), 139820);
+  assert.equal(parseMoney("1.190.000"), 1190000);
+  assert.equal(parseMoney("1.190.000,00"), 1190000);
+  assert.equal(parseMoney("1,190,000.50"), 1190000.5);
+  assert.equal(parseMoney("139.82"), 139.82);
   assert.equal(parseDate("05/01/2026"), "2026-01-05");
   assert.equal(parseDate("2026-09-17"), "2026-09-17");
   assert.equal(parseMoney(""), null);
+});
+
+test("el total con punto de miles no se parte en centavos", () => {
+  const result = extractInvoiceFields(`
+    Enel Colombia S.A. E.S.P.
+    NIT: 860.063.875-8
+    Fecha de emision: 01/04/2026
+    Fecha de vencimiento: 15/04/2026
+    Total a pagar: 139.820
+  `);
+  assert.equal(result.total, 139820);
+  assert.equal(result.issueDate, "2026-04-01");
+  assert.equal(result.dueDate, "2026-04-15");
+  assert.equal(result.fields.find((field) => field.label === "Fecha de vencimiento").value, "2026-04-15");
+});
+
+test("el vencimiento no reemplaza la fecha de emision cuando esta falta", () => {
+  const result = extractInvoiceFields(`
+    Papeleria Mundial SAS
+    NIT: 900.445.110-1
+    Fecha de vencimiento: 20/03/2026
+    Total a pagar: 249.900
+  `);
+  assert.equal(result.total, 249900);
+  assert.equal(result.dueDate, "2026-03-20");
+  assert.equal(result.issueDate, null);
+  assert.equal(result.fields.find((field) => field.label === "Fecha").value, "No identificado");
+  assert.equal(result.fields.find((field) => field.label === "Fecha").confidence < 0.5, true);
+});
+
+test("si no hay vencimiento el campo existe y no usa la fecha de hoy", () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const result = extractInvoiceFields("Documento sin estructura comercial");
+  const due = result.fields.find((field) => field.label === "Fecha de vencimiento");
+  const issued = result.fields.find((field) => field.label === "Fecha");
+  assert.equal(due.value, "No identificado");
+  assert.equal(issued.value, "No identificado");
+  assert.equal(issued.value === today, false);
+  assert.equal(result.issueDate, null);
 });
 
 test("marca error de identificacion si falta NIT y total", () => {
