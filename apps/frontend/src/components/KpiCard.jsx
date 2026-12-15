@@ -1,9 +1,9 @@
-export function KpiCard({ title, value, helper, tone = "primary", progress }) {
+export function KpiCard({ title, value, helper, tone = "primary", progress, valueSize = "normal" }) {
   return (
     <article className={`kpi-card kpi-card--${tone}`}>
       <div className="kpi-icon" />
       <p>{title}</p>
-      <strong>{value}</strong>
+      <strong className={valueSize === "long" ? "kpi-value--long" : undefined}>{value}</strong>
       {progress ? (
         <div className="kpi-progress">
           <span style={{ width: `${progress}%` }} />

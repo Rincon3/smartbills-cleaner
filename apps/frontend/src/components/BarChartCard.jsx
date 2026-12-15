@@ -13,37 +13,50 @@ const MONTHS = {
   DEC: "DIC"
 };
 
-export function BarChartCard({ series }) {
+export function BarChartCard({
+  series,
+  title = "Gasto por mes",
+  subtitle = "Suma del total de las facturas procesadas, según la fecha de emisión. Los meses vacíos quedan en cero.",
+  formatValue,
+  formatTitle
+}) {
   const rows = series.map((item) => ({
     ...item,
-    month: MONTHS[item.month] || item.month
+    label: item.label || MONTHS[item.month] || item.month
   }));
   const max = Math.max(...rows.map((item) => item.value), 1);
+  const crowded = rows.length > 8;
 
   return (
     <section className="panel chart-card">
       <div className="panel-heading">
         <div>
-          <h2>Facturas por mes</h2>
-          <p>Conteo real de las facturas cargadas. No es una proyección.</p>
+          <h2>{title}</h2>
+          <p>{subtitle}</p>
         </div>
       </div>
       {rows.length === 0 ? (
-        <p>Aún no hay facturas para armar la serie.</p>
+        <p>No hay facturas procesadas en este rango.</p>
       ) : (
         <div className="chart-bars">
-          {rows.map((item, index) => (
-            <div className="chart-column" key={`${item.month}-${index}`}>
-              <div
-                className="chart-bar"
-                style={{ height: `${Math.max((item.value / max) * 100, 12)}%` }}
-              />
-              <span>{item.month}</span>
-            </div>
-          ))}
+          {rows.map((item, index) => {
+            const previous = rows[index - 1];
+            const showYear = !crowded || !previous || previous.year !== item.year;
+            const showAmount = !crowded || index === rows.length - 1 || item.value === max;
+            return (
+              <div className="chart-column" key={item.label} title={formatTitle ? `${item.label}: ${formatTitle(item.value)}` : item.label}>
+                <span className="chart-amount">{showAmount ? (formatValue ? formatValue(item.value) : item.value) : ""}</span>
+                <div
+                  className={`chart-bar${index === rows.length - 1 ? " chart-bar--last" : ""}`}
+                  style={{ height: `${item.value > 0 ? Math.max((item.value / max) * 100, 6) : 0}%` }}
+                />
+                <span className="chart-tick">{crowded ? item.month : item.label}</span>
+                {crowded ? <span className="chart-year">{showYear ? item.year : ""}</span> : null}
+              </div>
+            );
+          })}
         </div>
       )}
     </section>
   );
 }
-
