@@ -96,7 +96,7 @@ export function UploadPage() {
         <section className="panel upload-result">
           <div className="panel-heading">
             <div>
-              <h3>Documento incorporado</h3>
+              <h2>Documento incorporado</h2>
               <p>
                 Motor OCR: {uploadedInvoice.ocrEngine || "n/d"} · {uploadedInvoice.pageCount || 1} pagina(s). Revisa
                 los campos extraidos.

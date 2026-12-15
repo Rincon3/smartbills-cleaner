@@ -275,7 +275,7 @@ function AssistantBubble({ message, onOpenSource }) {
 
       {showSources ? (
         <div className="sources-list">
-          <h3 className="sources-title">Fragmentos Top-{topK}</h3>
+          <h2 className="sources-title">Fragmentos Top-{topK}</h2>
           <p className="sources-meta">
             {sources.length} de {topK} recuperados. Haz clic para ver el texto original.
           </p>

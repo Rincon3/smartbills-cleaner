@@ -40,7 +40,7 @@ export function LandingPage() {
             Registrarse
           </Link>
           <Link className="secondary-button" to="/login">
-            Iniciar sesion
+            Iniciar sesión
           </Link>
         </nav>
       </header>
@@ -48,17 +48,17 @@ export function LandingPage() {
       <section className="hero-panel">
         <div className="hero-copy">
           <p className="eyebrow">MVP DE FACTURACION EDITORIAL</p>
-          <h1>La app ya se siente como producto que optimisa las lecturas de tus facturas.</h1>
+          <h1>La app ya se siente como producto que optimiza la lectura de tus facturas.</h1>
           <p>
             SmartBills Cleaner carga facturas (principalmente PDF), extrae los datos con OCR y permite
             visualizar o eliminar cada documento para validar que quedo bien incorporado.
           </p>
           <div className="hero-actions">
             <Link className="primary-button" to="/login">
-              Entrar a la demo
+              Entrar
             </Link>
             <Link className="secondary-button" to="/register">
-              Crear cuenta viewer
+              Crear cuenta
             </Link>
             <Link className="ghost-button" to="/app">
               Ver consola
@@ -118,15 +118,15 @@ export function LandingPage() {
         <div className="panel module-strip">
           <div>
             <span>01</span>
-            <strong>Landing + Login</strong>
+            <strong>Inicio y acceso</strong>
           </div>
           <div>
             <span>02</span>
-            <strong>Dashboard y auditoria</strong>
+            <strong>Tablero y auditoría</strong>
           </div>
           <div>
             <span>03</span>
-            <strong>Upload y OCR editable</strong>
+            <strong>Carga y OCR</strong>
           </div>
           <div>
             <span>04</span>

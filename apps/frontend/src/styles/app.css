@@ -326,9 +326,35 @@ button {
 }
 
 .topbar-actions {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.topbar-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(320px, 70vw);
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  z-index: 20;
+}
+
+.topbar-popover p {
+  margin: 0 0 10px;
+}
+
+.panel-heading h2,
+.insight-card h2,
+.chart-card h2 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+  font-family: "Space Grotesk", sans-serif;
 }
 
 .searchbox {
@@ -340,6 +366,14 @@ button {
   border-radius: 999px;
   background: rgba(235, 239, 255, 0.9);
   border: 1px solid rgba(88, 104, 162, 0.08);
+}
+
+.searchbox-submit {
+  display: inline-flex;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
 }
 
 .searchbox input {
@@ -388,6 +422,10 @@ button {
 
 .danger {
   color: var(--danger);
+}
+
+.ghost-button.danger {
+  color: #9f1239;
 }
 
 .primary-button:hover,

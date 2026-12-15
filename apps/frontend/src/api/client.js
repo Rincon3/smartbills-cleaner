@@ -12,10 +12,20 @@ async function request(path, options = {}) {
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers
-  });
+  let response;
+
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers
+    });
+  } catch (error) {
+    const raw = String(error?.message || "");
+    if (/failed to fetch|networkerror|load failed/i.test(raw)) {
+      throw new Error("No se pudo conectar con el servidor.");
+    }
+    throw new Error(raw || "No se pudo conectar con el servidor.");
+  }
 
   if (response.status === 204) {
     return null;

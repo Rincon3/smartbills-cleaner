@@ -2,10 +2,11 @@ export function SettingsPage() {
   return (
     <section className="page">
       <section className="panel empty-state">
-        <h2>Configuracion del MVP</h2>
+        <h2>Ajustes del ambiente</h2>
         <p>
-          Aqui puedes documentar la futura conexion con AWS, reglas OCR reales y parametros
-          operativos. Por ahora la aplicacion corre 100% en modo simulado.
+          El OCR por defecto es local. Los embeddings usan Titan cuando la cuenta de Bedrock responde,
+          y las consultas siguen con el generador extractivo si no responde. Los secretos de producción
+          no se editan desde esta pantalla.
         </p>
       </section>
     </section>

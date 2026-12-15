@@ -1,6 +1,6 @@
 import express from "express";
 import cors from "cors";
-import { assertProductionSecrets, env } from "./config/env.js";
+import { assertProductionSecrets, env, isAllowedOrigin } from "./config/env.js";
 import { authMiddleware, requireRole } from "./middleware/auth.js";
 import { authRouter } from "./routes/authRoutes.js";
 import { dashboardRouter } from "./routes/dashboardRoutes.js";
@@ -16,7 +16,13 @@ const app = express();
 
 app.use(
   cors({
-    origin: env.corsOrigin
+    origin(origin, callback) {
+      const allowed = isAllowedOrigin(origin, {
+        configured: env.corsOrigin,
+        nodeEnv: process.env.NODE_ENV
+      });
+      callback(null, allowed);
+    }
   })
 );
 app.use(express.json());

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import { AdvancedSearchForm, emptyFilters } from "../components/AdvancedSearchForm";
 import { Icon } from "../components/Icon";
 import { InvoiceEditor } from "../components/InvoiceEditor";
 import { useAuth } from "../context/AuthContext";
 import { canMutateInvoices } from "../utils/access";
+import { statusLabel } from "../utils/statusLabel";
 
 function formatCurrency(value) {
   return new Intl.NumberFormat("es-CO", {
@@ -25,6 +27,8 @@ export function InvoicesPage() {
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [exporting, setExporting] = useState(false);
+  const [params] = useSearchParams();
+  const query = params.get("q") || "";
 
   const loadInvoices = async (nextFilters = filters) => {
     setLoading(true);
@@ -45,8 +49,10 @@ export function InvoicesPage() {
   };
 
   useEffect(() => {
-    loadInvoices();
-  }, []);
+    const next = { ...emptyFilters, q: query };
+    setFilters(next);
+    loadInvoices(next);
+  }, [query]);
 
   const totals = useMemo(
     () => ({
@@ -193,7 +199,7 @@ export function InvoicesPage() {
                   <td>{Math.round(invoice.ocrAverageConfidence * 100)}%</td>
                   <td>
                     <span className={`status-pill status-pill--${invoice.status.toLowerCase()}`}>
-                      {invoice.status}
+                      {statusLabel(invoice.status)}
                     </span>
                   </td>
                   <td className="table-actions">
