@@ -537,6 +537,12 @@ button {
   font-family: "Space Grotesk", sans-serif;
 }
 
+.kpi-value--long {
+  font-size: 1.55rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
 .kpi-card small {
   font-weight: 700;
 }
@@ -570,7 +576,7 @@ button {
 }
 
 .chart-card {
-  min-height: 430px;
+  min-height: 0;
 }
 
 .chart-legend {
@@ -624,19 +630,212 @@ button {
   background: linear-gradient(180deg, #60a5fa, #1d4ed8);
 }
 
-.chart-amount,
+.chart-bar--last {
+  background: linear-gradient(180deg, #1e3a8a, #0f172a);
+}
+
 .chart-tick,
 .chart-year {
   font-size: 0.62rem;
-  line-height: 1.15;
+  line-height: 1.1;
   text-align: center;
   color: var(--muted);
+  min-height: 0.7rem;
 }
 
 .chart-amount {
-  min-height: 0.8rem;
+  min-height: 0.9rem;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  text-align: center;
   color: #1e3a8a;
   font-weight: 700;
+}
+.dashboard-page {
+  gap: 12px;
+}
+
+.dashboard-page .page-header h1 {
+  font-size: 2rem;
+  margin: 2px 0 4px;
+}
+
+.dashboard-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 0;
+  padding: 12px 16px;
+}
+
+.dashboard-range label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.dashboard-range input {
+  min-width: 160px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.dashboard-range-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.dashboard-note {
+  margin: 0;
+  margin-left: auto;
+  max-width: 340px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.quote-strip {
+  display: grid;
+  grid-template-columns: 1.35fr repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.quote-cell {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: var(--shadow);
+}
+
+.quote-cell p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.quote-cell strong {
+  display: block;
+  margin-top: 4px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.05rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.quote-cell--lead strong {
+  font-size: 1.35rem;
+}
+
+.quote-cell small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.quote-cell--up strong {
+  color: #9f1239;
+}
+
+.quote-cell--down strong {
+  color: #047857;
+}
+
+.quote-cell strong span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.supplier-rank {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  counter-reset: rank;
+}
+
+.supplier-rank li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  counter-increment: rank;
+}
+
+.supplier-rank-main {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.supplier-rank-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(191, 219, 254, 0.55);
+  overflow: hidden;
+}
+
+.share-track span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #1d4ed8, #4f46e5);
+}
+
+.supplier-rank li::before {
+  content: counter(rank);
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  color: #1d4ed8;
+  min-width: 1.2rem;
+}
+
+.supplier-rank small {
+  color: var(--muted);
+}
+
+.supplier-rank strong {
+  font-family: "Space Grotesk", sans-serif;
+  white-space: nowrap;
+}
+
+.dashboard-table .table-wrap td,
+.dashboard-table .table-wrap th {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+@media (max-width: 1180px) {
+  .quote-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .quote-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-note {
+    margin-left: 0;
+    max-width: none;
+  }
 }
 
 .chart-bar--ghost {
@@ -647,7 +846,13 @@ button {
 .insight-card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 8px;
+}
+
+.insight-card > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
 }
 
 .insight-spark {

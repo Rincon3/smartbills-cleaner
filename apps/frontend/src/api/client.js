@@ -52,7 +52,12 @@ export const api = {
       body: JSON.stringify(payload)
     }),
   me: () => request("/auth/me"),
-  getDashboard: () => request("/dashboard/summary"),
+  getDashboard: (params = {}) => {
+    const search = new URLSearchParams(
+      Object.entries(params).filter(([, value]) => value !== undefined && value !== "")
+    );
+    return request(`/dashboard/summary${search.toString() ? `?${search.toString()}` : ""}`);
+  },
   getUsers: () => request("/users"),
   createUser: (payload) =>
     request("/users", {
