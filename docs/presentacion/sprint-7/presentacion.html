@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SmartBills Cleaner · Sprint 7 · Avance 2 TI3</title>
+<style>
+  :root {
+    --ink: #1a2421; --muted: #4a5c57; --line: #d8ddd9; --paper: #f6f5f1;
+    --primary: #1a5c52; --primary-d: #13463e; --soft: #e7efec;
+    --blue: #1e4a73; --blue-soft: #e8eef4;
+    --amber: #7a5200; --amber-soft: #f4ead4;
+    --green: #1d5c38; --green-soft: #e4efe8;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; background: #161918;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: var(--ink); overflow: hidden;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  #viewport { position: fixed; inset: 0 0 52px 0; display: grid; place-items: center; }
+  #stage { width: 1280px; height: 720px; position: relative; transform-origin: center center; }
+  .slide {
+    position: absolute; inset: 0; background: var(--paper);
+    overflow: hidden; display: none; flex-direction: column; padding: 28px 48px 48px;
+  }
+  .slide.active { display: flex; }
+  .slide::before {
+    content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px;
+    background: var(--primary);
+  }
+  .cover { background: #13211e; color: #fff; padding: 52px 64px; }
+  .cover::before { background: #c4a574; }
+  .cover .kicker { color: #c4a574; }
+  .cover h1 {
+    font-family: Palatino, "Palatino Linotype", Georgia, serif;
+    font-size: 40px; line-height: 1.16; font-weight: 600; margin: 16px 0 14px; max-width: 980px;
+  }
+  .cover .lead { font-size: 20px; color: #c5d4cf; max-width: 820px; line-height: 1.45; }
+  .cover .who { position: absolute; left: 64px; bottom: 44px; font-size: 16px; color: #9bb0aa; }
+  .kicker {
+    display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--primary); margin-bottom: 8px;
+  }
+  .title {
+    font-family: Palatino, "Palatino Linotype", Georgia, serif;
+    font-size: 28px; line-height: 1.2; font-weight: 600;
+  }
+  .body { margin-top: 14px; flex: 1; min-height: 0; }
+  h1, h2, h3, p { margin: 0; }
+  .foot {
+    position: absolute; left: 40px; right: 40px; bottom: 12px;
+    display: flex; justify-content: space-between; gap: 12px;
+    font-size: 14px; color: #5f7a75;
+  }
+  .foot a, a.gh { color: var(--blue); text-decoration: none; font-weight: 700; }
+  .cover .foot, .cover .foot a { color: #9fd4cb; }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; height: 100%; }
+  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; height: 100%; }
+  .row { display: flex; gap: 14px; height: 100%; min-height: 0; }
+  .col { flex: 1; min-width: 0; min-height: 0; }
+  .card { border: 1px solid var(--line); padding: 14px 16px; background: #fff; }
+  .card h3 { font-size: 17px; margin-bottom: 6px; }
+  .card p, .card li { font-size: 16px; color: var(--muted); line-height: 1.35; }
+  .card ul { margin: 0; padding-left: 18px; }
+  .card li { margin: 3px 0; }
+  .quote {
+    font-family: Palatino, Georgia, serif;
+    font-size: 24px; line-height: 1.4; color: var(--ink);
+    background: #fff; border-left: 3px solid var(--primary); padding: 18px 22px;
+  }
+  .card.soft { background: var(--soft); border-color: #bfe6df; }
+  .card.good { background: var(--green-soft); border-color: #bfe3cb; }
+  .card.plan { background: var(--blue-soft); border-color: #c5d8ef; }
+  .card.warn { background: var(--amber-soft); border-color: #ead7a8; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; line-height: 1.3; }
+  th { background: var(--ink); color: #fff; font-weight: 700; font-size: 13px; }
+  td b { color: var(--ink); }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .kpi { padding: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(196,165,116,.4); }
+  .kpi b { display: block; font-size: 26px; line-height: 1.05; color: #f3efe4; }
+  .kpi span { display: block; margin-top: 6px; font-size: 14px; color: #c5d4cf; line-height: 1.3; }
+  .shot { width: 100%; height: 100%; object-fit: contain; object-position: top left; border: 1px solid var(--line); background: #fff; display: block; }
+  .trio { height: auto; align-items: start; }
+  .trio figure { height: auto; }
+  .trio .shot { width: 100%; height: 230px; flex: none; object-fit: contain; object-position: left top; background: #fff; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; height: 100%; min-height: 0; }
+  .duo figure { height: 100%; min-height: 0; }
+  .duo .shot { flex: 1; min-height: 0; object-fit: contain; object-position: top center; }
+  .shot-box { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+  .shot-box .shot { flex: 1; min-height: 0; }
+  .cap { font-size: 14px; color: var(--muted); margin-top: 6px; }
+  figure { margin: 0; height: 100%; display: flex; flex-direction: column; min-height: 0; }
+  .trio { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; height: 100%; min-height: 0; }
+  .pipe { display: flex; align-items: stretch; gap: 6px; }
+  .pipe-step {
+    flex: 1; background: #fff; border: 1px solid var(--line);
+    padding: 12px 8px; text-align: center; font-size: 14px; font-weight: 650; line-height: 1.25;
+  }
+  .pipe-step small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 4px; }
+  .pipe-step.on { background: var(--soft); border-color: #8ec9bc; }
+  .pipe-arr { align-self: center; color: var(--primary); font-weight: 800; font-size: 18px; }
+  .ly { padding: 8px 10px; border: 1px solid; }
+  .ly h4 { font-size: 12px; margin: 0 0 6px; letter-spacing: .04em; text-transform: uppercase; }
+  .ly.p { background: #d7e6f7; border-color: #9bb8dc; }
+  .ly.s { background: #cfeae4; border-color: #8ec9bc; }
+  .ly.i { background: #fdeec2; border-color: #e2c36a; }
+  .ly.d { background: #d7eed8; border-color: #97c89a; }
+  .ly.h { background: #10302c; color: #fff; border-color: #10302c; }
+  .tools { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tool { background: #fff; border: 1px solid rgba(26,36,33,.16); padding: 4px 8px; font-size: 13px; font-weight: 650; }
+  .tool.new { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .ly.h .tool { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.22); }
+  .notes {
+    display: none; position: absolute; left: 20px; right: 20px; bottom: 46px;
+    background: rgba(14, 31, 29, .94); color: #e6f6f2; padding: 12px 16px;
+    font-size: 16px; line-height: 1.4; z-index: 4; max-height: 200px; overflow: auto;
+  }
+  body.show-notes .slide.active .notes { display: block; }
+  #nav {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 52px;
+    background: #121615; display: flex; align-items: center; gap: 12px;
+    padding: 0 18px; color: #8a9a95; font-size: 14px;
+  }
+  #nav button {
+    background: #1c2623; color: #d5e0dc; border: 1px solid #2c3a36;
+    padding: 7px 14px; border-radius: 9px; cursor: pointer; font-weight: 700; font-size: 15px;
+  }
+  #nav button:disabled { opacity: .35; cursor: default; }
+  #bar { flex: 1; height: 5px; background: #1c3a36; border-radius: 99px; overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 0; background: #2fc4ae; }
+  #ttl { min-width: 300px; text-align: right; }
+  #notes-page { display: none; }
+  body.notes-mode { overflow: auto; background: #fff; height: auto; }
+  body.notes-mode #viewport, body.notes-mode #nav { display: none !important; }
+  body.notes-mode #notes-page { display: block; max-width: 820px; margin: 0 auto; padding: 36px 28px 80px; }
+  #notes-page h1 { font-size: 28px; margin-bottom: 8px; }
+  #notes-page .lead { color: var(--muted); margin-bottom: 22px; font-size: 18px; }
+  #notes-page .n-item { border: 1px solid var(--line); padding: 14px 16px; margin: 0 0 12px; }
+  #notes-page .n-item h2 { font-size: 18px; margin-bottom: 6px; }
+  #notes-page .n-item p { font-size: 17px; line-height: 1.45; }
+  .term {
+    background: #13211e; color: #dce8e4; font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 14px; line-height: 1.45; padding: 14px 16px;
+  }
+  .term .ok { color: #7dcea0; font-weight: 700; }
+  .term .warn { color: #e7b56a; font-weight: 700; }
+  .term p { margin: 0 0 8px; }
+  .term p:last-child { margin: 0; }
+  @media print {
+    html, body { overflow: visible; height: auto; background: #fff; }
+    #viewport { position: static; display: block; }
+    #nav, .notes { display: none !important; }
+    #stage { transform: none !important; width: auto; height: auto; position: static; }
+    .slide {
+      position: relative; display: flex !important;
+      width: 13.333in; height: 7.5in; page-break-after: always; break-after: page;
+    }
+    @page { size: 13.333in 7.5in; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+<section class="slide cover active" data-title="Portada" data-sec="1">
+  <span class="kicker">Trabajo Integrador 3 · Avance 2 · Sprint 7</span>
+  <h1>El producto ya deja consultar el gasto, leer el monto colombiano y marcar la fecha que falta.</h1>
+  <p class="lead">SmartBills Cleaner. La URL del Sprint 6 sigue. Este avance suma el tablero del titular, la lectura de miles y vencimiento, los ajustes de la interfaz y el artículo de las secciones 1 a 3.</p>
+  <div class="kpi-row" style="margin-top:36px;max-width:1040px">
+    <div class="kpi"><b>Tablero</b><span>Gasto, serie mensual, proveedores y filtro de fechas. Solo facturas procesadas del titular.</span></div>
+    <div class="kpi"><b>Lectura</b><span>El punto de miles no se parte. Si no hay fecha, el campo dice «No identificado».</span></div>
+    <div class="kpi"><b>Artículo</b><span>DOC-05 y DOC-06. Ficha, problema, objetivos y arquitectura, en formato IEEE.</span></div>
+    <div class="kpi"><b>Interfaz</b><span>Medición de accesibilidad y corrección de lo que la herramienta confirmó.</span></div>
+  </div>
+  <p class="who">Miguel Rincón · PO y Dev · Maestría en Computación para el Desarrollo de Aplicaciones Inteligentes</p>
+  <div class="foot"><span>Universidad del Valle · Avance 2</span><span>1 · Estado · 1/11</span></div>
+  <aside class="notes">Buenas tardes. Soy Miguel Rincón. Esto es el Avance 2. No voy a leer montos de las facturas de prueba. Voy a mostrar qué hace la aplicación: el tablero, la lectura del monto, la fecha ausente y el artículo de las tres primeras secciones.</aside>
+</section>
+
+<section class="slide" data-title="Plan y real" data-sec="1">
+  <span class="kicker">Estado frente al Release Plan</span>
+  <h2 class="title">La publicación ya estaba hecha. Este sprint usa esa URL para el gasto y el monto.</h2>
+  <div class="body">
+    <table>
+      <thead>
+        <tr><th>Lo que el plan de noviembre ponía en S7</th><th>SP</th><th>Dónde quedó</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>TK-04 · imagen, secretos y HTTPS</td><td>8</td><td><b>Cerrado en el Sprint 6.</b> Este sprint usa esa URL. No se vuelve a publicar desde cero.</td></tr>
+        <tr><td>US-02 · lectura de miles y vencimiento</td><td>3</td><td><b>Hecho.</b> PR #7, en main.</td></tr>
+        <tr><td>US-11 · tablero de gasto</td><td>5</td><td>El plan lo tenía como Won't. <b>Se reabrió</b> y funciona en la URL. PR #6.</td></tr>
+        <tr><td>DOC-05 y DOC-06 · artículo IEEE</td><td>4</td><td><b>Cerradas en Jira</b> (SBC-82 y SBC-83). Secciones 1 a 3.</td></tr>
+        <tr><td>Medición de interfaz y ajuste visual</td><td>4</td><td>Medido en el build anterior. El ajuste está en el PR #5. <b>La herramienta no se repitió</b> sobre el build nuevo.</td></tr>
+        <tr><td>DOC-03 · evidencia Scrum</td><td>1</td><td>Estas diapositivas y las páginas de Confluence. Siguen en local.</td></tr>
+      </tbody>
+    </table>
+    <div class="g2" style="height:auto;margin-top:14px">
+      <div class="card good"><h3>Qué se puede defender hoy</h3><p>Un usuario entra a la URL, ve sus facturas procesadas en pesos, filtra por fecha y el monto de una extracción nueva respeta el punto de miles.</p></div>
+      <div class="card warn"><h3>Qué sigue abierto</h3><p>Repetir la medición de accesibilidad sobre el build nuevo, y subir la evidencia de Scrum al repositorio.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Plan vigente S5–S8. La reapertura del tablero queda escrita aquí y en Jira.</span><span>1 · Estado · 2/11</span></div>
+  <aside class="notes">Señalar la publicación: ya se mostró en el avance anterior. Lo nuevo es el tablero, la lectura del monto y el artículo. No dar una fecha de cierre que no esté en el tablero.</aside>
+</section>
+
+<section class="slide" data-title="Sprint Goal" data-sec="2">
+  <span class="kicker">Sprint Goal</span>
+  <h2 class="title">Un objetivo que se puede señalar en la pantalla.</h2>
+  <div class="body" style="display:flex;flex-direction:column;gap:16px">
+    <p class="quote">Que en la URL de pruebas el analista vea el gasto real de sus facturas procesadas, que un monto colombiano con punto de miles no se parta en centavos, y que una fecha que el texto no trae quede en «No identificado».</p>
+    <div class="pipe">
+      <div class="pipe-step">1 · Medir<small>Lighthouse y axe sobre la URL que había</small></div>
+      <div class="pipe-arr">→</div>
+      <div class="pipe-step">2 · Corregir lo medido<small>Solo los cuatro fallos confirmados</small></div>
+      <div class="pipe-arr">→</div>
+      <div class="pipe-step on">3 · Leer el peso<small>El punto de miles no se parte</small></div>
+      <div class="pipe-arr">→</div>
+      <div class="pipe-step on">4 · Mostrar el gasto<small>Tablero del dueño, en la URL</small></div>
+    </div>
+    <div class="card soft"><p>El orden importa. Primero se midió el build viejo. Después se corrigió. El tablero usa el total ya guardado: una factura leída antes del arreglo no se vuelve a extraer en este sprint.</p></div>
+  </div>
+  <div class="foot"><span>1 SP ≈ 4 h · tesista único</span><span>2 · Scrum · 3/11</span></div>
+  <aside class="notes">Leer el recuadro una sola vez. El orden de abajo es el sprint. Insistir en que el histórico no se relee: la frase está también en la pantalla del tablero.</aside>
+</section>
+
+<section class="slide" data-title="Trabajo" data-sec="2">
+  <span class="kicker">Scrum · historias, ramas y bloqueos</span>
+  <h2 class="title">Tres funciones en main. El artículo de las secciones 1 a 3 está cerrado en Jira.</h2>
+  <div class="body row">
+    <div class="col" style="flex:1.35">
+      <table>
+        <thead><tr><th>Jira</th><th>Historia</th><th>SP</th><th>Evidencia</th></tr></thead>
+        <tbody>
+          <tr><td><b>SBC-91</b></td><td>Ajustes de interfaz y acceso local</td><td>2</td><td><a class="gh" data-h="5342f36">5342f36</a> · PR #5</td></tr>
+          <tr><td><b>SBC-78</b></td><td>Tablero de gasto del titular</td><td>5</td><td><a class="gh" data-h="062691d">062691d</a> · PR #6</td></tr>
+          <tr><td><b>SBC-76</b></td><td>Miles, vencimiento y fecha ausente</td><td>3</td><td><a class="gh" data-h="cee8eec">cee8eec</a> · PR #7</td></tr>
+          <tr><td><b>SBC-82</b></td><td>DOC-05 Ficha, contexto y objetivos</td><td>2</td><td>Artículo IEEE. Cerrada en Jira.</td></tr>
+          <tr><td><b>SBC-83</b></td><td>DOC-06 Arquitectura, interfaz e IA</td><td>2</td><td>La misma pieza, sección 3. Cerrada en Jira.</td></tr>
+        </tbody>
+      </table>
+      <p class="cap">Main quedó en <a class="gh" data-h="c66a525">c66a525</a>. Una rama por historia de producto. SBC-90, la medición, y SBC-80, la evidencia Scrum, siguen en local.</p>
+    </div>
+    <div class="col" style="display:flex;flex-direction:column;gap:10px">
+      <div class="card warn"><h3>Bloqueos reales</h3><p>El job de GitHub en main termina en verde y no despliega: faltan los secretos. El usuario de trabajo no tiene SSM. El primer intento de actualizar la instancia no corrió.</p></div>
+      <div class="card good"><h3>Cómo se comprobó la URL</h3><p>Se apagó un momento, se conservó el disco y al encender sirvió otro JavaScript. Salud 200. El paquete anterior ya no es el de la página de inicio.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Repo Rincon3/smartbills-cleaner. El artículo no está todavía en ese remoto.</span><span>2 · Scrum · 4/11</span></div>
+  <aside class="notes">No decir que GitHub desplegó. El job verde se saltó el paso. La URL cambió por un procedimiento en la instancia, con el disco de Postgres intacto. Apagar la máquina al terminar la demo. No terminarla.</aside>
+</section>
+
+<section class="slide" data-title="Integración" data-sec="3">
+  <span class="kicker">Historia de integración · del texto al tablero</span>
+  <h2 class="title">El servicio nuevo no es otra API. Es el gasto, leído y mostrado dentro del producto.</h2>
+  <div class="body" style="display:flex;flex-direction:column;gap:14px">
+    <div class="pipe">
+      <div class="pipe-step">Texto de la factura<small>OCR local</small></div>
+      <div class="pipe-arr">→</div>
+      <div class="pipe-step on">parseMoney y fechas<small>US-02 · SBC-76</small></div>
+      <div class="pipe-arr">→</div>
+      <div class="pipe-step">Total guardado<small>Solo del dueño</small></div>
+      <div class="pipe-arr">→</div>
+      <div class="pipe-step on">Resumen de gasto<small>US-11 · SBC-78</small></div>
+      <div class="pipe-arr">→</div>
+      <div class="pipe-step on">Tablero en la URL<small>El titular consulta su gasto</small></div>
+    </div>
+    <div class="g3">
+      <div class="card"><h3>Entrada</h3><p>Texto ya extraído. Montos con punto de miles, coma decimal o formato de Estados Unidos. Fechas de emisión y de vencimiento, si el texto las trae.</p></div>
+      <div class="card"><h3>Regla</h3><p>Un punto de miles se conserva como entero. Un decimal corto se conserva. Si no hay fecha, el campo dice «No identificado». El vencimiento no se usa como fecha de emisión.</p></div>
+      <div class="card"><h3>Salida</h3><p>El tablero suma facturas procesadas de quien consulta. El administrador ve el conjunto. Hay filtro de fechas. No hay categoría inventada.</p></div>
+    </div>
+    <div class="card soft"><p>Trazabilidad: US-11 y US-02 → criterios de la diapositiva de pruebas → commits 062691d y cee8eec → captura de la URL y pruebas automáticas.</p></div>
+  </div>
+  <div class="foot"><span>El aislamiento por dueño es del Sprint 6. Este sprint lo reutiliza. No abre otra vía de filtrado.</span><span>3 · Integración · 5/11</span></div>
+  <aside class="notes">Recorrer la flecha. El punto es la función: el texto se lee, se guarda con dueño y el tablero lo consulta. No citar un monto de una factura de prueba.</aside>
+</section>
+
+<section class="slide" data-title="Artículo" data-sec="3">
+  <span class="kicker">SBC-82 DOC-05 · SBC-83 DOC-06 · formato IEEE</span>
+  <h2 class="title">Las secciones 1 a 3 quedaron en un artículo: ficha, problema y arquitectura.</h2>
+  <div class="body duo">
+    <figure>
+      <img class="shot" src="assets/articulo-ficha.png" alt="Primera página del artículo: título, resumen y ficha del proyecto" />
+      <p class="cap">DOC-05. Ficha, contexto y objetivos. Roles, problema y el contrato del anteproyecto.</p>
+    </figure>
+    <figure>
+      <img class="shot" src="assets/articulo-arquitectura.png" alt="Página de arquitectura: capas, stack y flujo de siete pasos" />
+      <p class="cap">DOC-06. Capas, stack en ejecución y el flujo de la pregunta.</p>
+    </figure>
+  </div>
+  <div class="foot"><span>Cinco páginas. El cuerpo son cuatro. Las secciones 4 a 9 no entran en esta pieza.</span><span>3 · Integración · 6/11</span></div>
+  <aside class="notes">Señalar el título y la tabla de capas, no la tabla de ventanas. El artículo deja el tablero como historia reabierta: esa función se muestra en la diapositiva siguiente, porque se cerró en el código después de redactar el PDF. No hay modelo entrenado. Sigue OCR local, Titan y la cita.</aside>
+</section>
+
+<section class="slide" data-title="Tablero público" data-sec="4">
+  <span class="kicker">Demostración · https://3-143-33-168.sslip.io/app</span>
+  <h2 class="title">El tablero consulta el gasto del titular: serie, proveedores y filtro de fechas.</h2>
+  <div class="body shot-box">
+    <img class="shot" src="assets/tablero-publico.png" alt="Tablero público con serie mensual, ranking de proveedores y filtro de fechas" />
+  </div>
+  <div class="foot"><span>Los montos son del sembrado de demostración. La función es el resumen, no esas cifras.</span><span>4 · Demostración · 7/11</span></div>
+  <aside class="notes">No leer los pesos. Señalar el filtro de fechas, la serie por mes de emisión, el ranking de proveedores y el aviso de que la suma usa el total ya guardado. Un mes sin facturas no dibuja barra. Sin token esta ruta pide autenticación.</aside>
+</section>
+
+<section class="slide" data-title="Usabilidad" data-sec="4">
+  <span class="kicker">SBC-90 · medición sobre el build anterior al ajuste</span>
+  <h2 class="title">Se midió antes de corregir. Esa pasada no se reescribe.</h2>
+  <div class="body" style="display:flex;flex-direction:column;gap:8px">
+    <div class="trio">
+      <figure>
+        <img class="shot" src="assets/login-14dic.png" alt="Pantalla de login medida antes del ajuste visual" />
+        <p class="cap">Login · accesibilidad 97 · 2 violaciones</p>
+      </figure>
+      <figure>
+        <img class="shot" src="assets/facturas-14dic.png" alt="Listado y búsqueda avanzada medidos antes del ajuste visual" />
+        <p class="cap">Facturas y búsqueda · 87 · 2 violaciones</p>
+      </figure>
+      <figure>
+        <img class="shot" src="assets/chat-14dic.png" alt="Pantalla de consultas medida antes del ajuste visual" />
+        <p class="cap">Chat · 93 · 1 violación</p>
+      </figure>
+    </div>
+  </div>
+  <div class="foot"><span>Lighthouse y axe. Buenas prácticas 100 en las tres. Falta repetir la herramienta sobre el build nuevo.</span><span>4 · Demostración · 8/11</span></div>
+  <aside class="notes">Estas capturas son del build anterior al ajuste. Facturas quedó en 87, no en el 97 del login. Los fallos confirmados fueron la falta de un main, iconos sin nombre, un salto de encabezado y el contraste de Eliminar. El PR 5 los toca. No hay puntuación nueva.</aside>
+</section>
+
+<section class="slide" data-title="Pruebas" data-sec="5">
+  <span class="kicker">Criterios, pruebas y resultado</span>
+  <h2 class="title">Cada criterio tiene una prueba o una respuesta de la URL.</h2>
+  <div class="body g2">
+    <div>
+      <table>
+        <thead><tr><th>Criterio</th><th>Resultado</th></tr></thead>
+        <tbody>
+          <tr><td>Punto de miles</td><td>Se lee como entero. No se parte en centavos.</td></tr>
+          <tr><td>Decimal corto</td><td>Se conserva. No se trata como miles.</td></tr>
+          <tr><td>Sin fecha visible</td><td><b>No identificado</b>. No se pone el día de la carga.</td></tr>
+          <tr><td>Vencimiento y emisión</td><td>Si el texto trae las dos, no se confunden.</td></tr>
+          <tr><td>Rango de fechas invertido</td><td>400. El mensaje avisa. No borra el número anterior.</td></tr>
+          <tr><td>IVA mayor que el total</td><td>Fuera del acumulado. Hay prueba que lo excluye.</td></tr>
+        </tbody>
+      </table>
+      <p class="cap">Pruebas nuevas: extractInvoiceFields 9, processInvoiceDocument 1, dashboardSummary 4. La suite completa del Sprint 6 cerró en 55. Este paquete no la vuelve a contar.</p>
+    </div>
+    <div class="term">
+      <p>URL pública, con el paquete que ya incluye el tablero</p>
+      <p>/api/health → <span class="ok">200</span> {"status":"ok"}</p>
+      <p>/api/dashboard/summary sin token → <span class="warn">401</span> Token requerido</p>
+      <p>/uploads sin token → <span class="warn">404</span></p>
+      <p style="margin-top:12px">El JavaScript de inicio dejó de ser index-C03rOCdd.js.</p>
+      <p>El nuevo incluye «Total gastado», «Vs mes anterior» y «Gasto por mes».</p>
+      <p style="margin-top:12px">El job de GitHub del PR #7 terminó en verde y escribió que no había secretos de publicación. No es el despliegue.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Commits cee8eec y 062691d. La columna interna de emisión, si el OCR no halló fecha, no se muestra como fecha leída.</span><span>5 · Pruebas · 9/11</span></div>
+  <aside class="notes">Leer dos filas de la tabla, no las siete. Luego el bloque de la derecha: 200, 401 y 404. Cerrar diciendo que un job verde no publicó nada.</aside>
+</section>
+
+<section class="slide" data-title="Decisiones" data-sec="5">
+  <span class="kicker">Decisiones con la prueba al lado</span>
+  <h2 class="title">Cuatro decisiones de comportamiento, no de un monto de prueba.</h2>
+  <div class="body g2">
+    <div class="card"><h3>1 · El punto de miles</h3><p>El patrón tomaba primero un decimal corto y partía el monto colombiano. Ahora el grupo de miles gana. Un decimal de uno o dos dígitos se conserva. Vale para una extracción nueva. El histórico no se relee.</p></div>
+    <div class="card"><h3>2 · La fecha ausente</h3><p>Una fecha no reconocida ya no se presenta como el día de la carga. El campo dice «No identificado». No se creó columna de vencimiento. El vencimiento, si está en el texto, no sustituye a la emisión.</p></div>
+    <div class="card"><h3>3 · El IVA del tablero</h3><p>Entra al acumulado solo si está entre cero y el total. Una lectura imposible no infla el indicador. La pantalla lo dice.</p></div>
+    <div class="card"><h3>4 · La publicación</h3><p>Merge a main no cambia la URL. El job verde no despliega sin secretos. Se actualizó la instancia conservando el disco, y se comprobó que el paquete nuevo trae el tablero.</p></div>
+  </div>
+  <div class="foot"><span>No se afinaron proveedor ni IVA contra el gold del Sprint 5.</span><span>5 · Pruebas · 10/11</span></div>
+  <aside class="notes">Hablar de la regla, no de una factura de ejemplo. La cuatro explica por qué un check verde de GitHub no es la publicación.</aside>
+</section>
+
+<section class="slide cover" data-title="Cierre" data-sec="6">
+  <span class="kicker">Hacia el Avance 3</span>
+  <h1>Quedan el tablero, la lectura del documento y las tres primeras secciones escritas.</h1>
+  <div class="g2" style="margin-top:28px;height:auto">
+    <div class="card" style="background:rgba(255,255,255,.04);border-color:rgba(196,165,116,.35);color:#e7f2ee">
+      <h3 style="color:#f3efe4">Se lleva este review</h3>
+      <p style="color:#c5d4cf">El titular consulta su gasto en la URL. El lector respeta el formato colombiano y marca la fecha ausente. El artículo cubre ficha, problema y arquitectura. Los archivos siguen cerrados.</p>
+    </div>
+    <div class="card" style="background:rgba(255,255,255,.04);border-color:rgba(196,165,116,.35)">
+      <h3 style="color:#f3efe4">Lo que el artículo no cubre</h3>
+      <p style="color:#c5d4cf">Las secciones 4 a 9. Repetir la medición de accesibilidad sobre el build nuevo. Subir la evidencia de Scrum. No reextraer facturas ya guardadas. Apagar la instancia al salir de la demo. No terminarla.</p>
+    </div>
+  </div>
+  <p class="quote" style="margin-top:22px;background:transparent;color:#f3efe4;border-left-color:#c4a574;padding-left:16px">Una función se sustenta si se puede usar en la aplicación, y si hay una prueba o una página del artículo que la sostiene.</p>
+  <div class="foot"><a href="https://3-143-33-168.sslip.io">https://3-143-33-168.sslip.io</a><span>6 · Cierre · 11/11</span></div>
+  <aside class="notes">Cerrar con la frase. Ofrecer abrir la URL o el PDF. No leer montos. Agradecer.</aside>
+</section>
+
+</div></div>
+
+<div id="nav">
+  <button id="prev" type="button">Anterior</button>
+  <button id="next" type="button">Siguiente</button>
+  <div id="bar"><i id="prog"></i></div>
+  <span id="ttl"></span>
+</div>
+<div id="notes-page">
+  <h1>Notas del orador · Sprint 7 · Avance 2</h1>
+  <p class="lead">Tecla S para volver a las diapositivas. Flechas para avanzar. N muestra la nota sobre la diapositiva. F pantalla completa. Unas 15 minutos: estado, Scrum, integración, demostración, pruebas, cierre.</p>
+  <div id="notes-list"></div>
+</div>
+<script>
+const SECTIONS = { 1: "Estado", 2: "Scrum", 3: "Integración", 4: "Demostración", 5: "Pruebas", 6: "Cierre" };
+const slides = [...document.querySelectorAll(".slide")];
+const stage = document.getElementById("stage");
+let cur = Math.max(0, (parseInt(location.hash.replace(/\D/g, ""), 10) || 1) - 1);
+document.querySelectorAll("a.gh[data-h]").forEach((a) => {
+  a.href = "https://github.com/Rincon3/smartbills-cleaner/commit/" + a.getAttribute("data-h");
+  a.target = "_blank";
+  a.rel = "noopener";
+});
+function fit() {
+  const s = Math.min(window.innerWidth / 1280, (window.innerHeight - 52) / 720);
+  stage.style.transform = "scale(" + s + ")";
+}
+function show(i) {
+  cur = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((el, n) => el.classList.toggle("active", n === cur));
+  document.getElementById("prog").style.width = ((cur + 1) / slides.length) * 100 + "%";
+  document.getElementById("ttl").textContent = (cur + 1) + " / " + slides.length + " · " + SECTIONS[slides[cur].dataset.sec];
+  document.getElementById("prev").disabled = cur === 0;
+  document.getElementById("next").disabled = cur === slides.length - 1;
+  history.replaceState(null, "", (location.search || "") + "#" + (cur + 1));
+}
+function buildNotes() {
+  const box = document.getElementById("notes-list");
+  slides.forEach((slide, i) => {
+    const item = document.createElement("article");
+    item.className = "n-item";
+    const h = document.createElement("h2");
+    h.textContent = (i + 1) + ". " + (slide.dataset.title || "");
+    const p = document.createElement("p");
+    const note = slide.querySelector(".notes");
+    p.textContent = note ? note.textContent : "";
+    item.append(h, p);
+    box.appendChild(item);
+  });
+}
+document.getElementById("prev").onclick = () => show(cur - 1);
+document.getElementById("next").onclick = () => show(cur + 1);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "s" || e.key === "S") { e.preventDefault(); document.body.classList.toggle("notes-mode"); return; }
+  if (document.body.classList.contains("notes-mode")) return;
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(cur + 1); }
+  if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+  if (e.key === "Home") show(0);
+  if (e.key === "End") show(slides.length - 1);
+  if (e.key === "n" || e.key === "N") document.body.classList.toggle("show-notes");
+  if (e.key === "f" || e.key === "F") {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  }
+});
+window.addEventListener("resize", fit);
+window.addEventListener("hashchange", () => {
+  const n = parseInt(location.hash.replace(/\D/g, ""), 10);
+  if (!isNaN(n)) show(n - 1);
+});
+buildNotes();
+fit();
+show(cur);
+</script>
+</body>
+</html>
