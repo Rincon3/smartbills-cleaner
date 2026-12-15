@@ -41,17 +41,21 @@ export function BarChartCard({
         <div className="chart-bars">
           {rows.map((item, index) => {
             const previous = rows[index - 1];
-            const showYear = !crowded || !previous || previous.year !== item.year;
-            const showAmount = !crowded || index === rows.length - 1 || item.value === max;
+            const showYear = !previous || previous.year !== item.year;
+            const amount = item.value > 0 ? (formatValue ? formatValue(item.value) : item.value) : "";
             return (
-              <div className="chart-column" key={item.label} title={formatTitle ? `${item.label}: ${formatTitle(item.value)}` : item.label}>
-                <span className="chart-amount">{showAmount ? (formatValue ? formatValue(item.value) : item.value) : ""}</span>
+              <div
+                className="chart-column"
+                key={`${item.label}-${index}`}
+                title={formatTitle ? `${item.label}: ${formatTitle(item.value)}` : `${item.label}: ${item.value}`}
+              >
+                <span className="chart-amount">{amount}</span>
                 <div
                   className={`chart-bar${index === rows.length - 1 ? " chart-bar--last" : ""}`}
                   style={{ height: `${item.value > 0 ? Math.max((item.value / max) * 100, 6) : 0}%` }}
                 />
-                <span className="chart-tick">{crowded ? item.month : item.label}</span>
-                {crowded ? <span className="chart-year">{showYear ? item.year : ""}</span> : null}
+                <span className="chart-tick">{crowded ? item.month || item.label : item.label}</span>
+                {item.year ? <span className="chart-year">{showYear ? item.year : ""}</span> : null}
               </div>
             );
           })}

@@ -17,6 +17,15 @@ function notFound(res) {
   return res.status(404).json({ message: "Factura no encontrada" });
 }
 
+function storedIssueDate(value) {
+  // La columna es obligatoria. Sin fecha leída, el campo visible queda "No identificado".
+  const parsed = value ? new Date(value) : null;
+  if (!parsed || Number.isNaN(parsed.getTime())) {
+    return new Date();
+  }
+  return parsed;
+}
+
 async function findReadableInvoice(req, include) {
   const invoice = await prisma.invoice.findUnique({
     where: { id: req.params.id },
@@ -250,7 +259,8 @@ invoiceRouter.post("/upload", requireRole("ADMIN", "ANALYST"), upload.single("fi
     ocr = {
       supplier: "No identificado",
       taxId: "No detectado",
-      issueDate: new Date().toISOString().slice(0, 10),
+      issueDate: null,
+      dueDate: null,
       subtotal: 0,
       vat: 0,
       total: 0,
@@ -258,7 +268,8 @@ invoiceRouter.post("/upload", requireRole("ADMIN", "ANALYST"), upload.single("fi
       fields: [
         { label: "Proveedor", value: "No identificado", confidence: 0.2 },
         { label: "NIT", value: "No detectado", confidence: 0.2 },
-        { label: "Fecha", value: new Date().toISOString().slice(0, 10), confidence: 0.2 },
+        { label: "Fecha", value: "No identificado", confidence: 0.2 },
+        { label: "Fecha de vencimiento", value: "No identificado", confidence: 0.2 },
         { label: "Subtotal", value: "0.00", confidence: 0.2 },
         { label: "IVA", value: "0.00", confidence: 0.2 },
         { label: "Total", value: "0.00", confidence: 0.2 }
@@ -277,7 +288,7 @@ invoiceRouter.post("/upload", requireRole("ADMIN", "ANALYST"), upload.single("fi
       code: await uniqueInvoiceCode(ocr.documentNumber || `${Date.now()}`),
       supplier: ocr.supplier,
       taxId: ocr.taxId,
-      issueDate: new Date(ocr.issueDate),
+      issueDate: storedIssueDate(ocr.issueDate),
       subtotal: ocr.subtotal,
       vat: ocr.vat,
       total: ocr.total,
