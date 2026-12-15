@@ -140,7 +140,7 @@ export function InvoiceEditor({ invoice, onClose, onSave, readOnly = false }) {
               <option value="QUEUED">En cola</option>
               <option value="PROCESSING">Procesando</option>
               <option value="PROCESSED">Procesada</option>
-              <option value="ERROR">Error OCR</option>
+              <option value="ERROR">Con error</option>
             </select>
           </label>
 

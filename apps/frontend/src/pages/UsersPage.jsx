@@ -50,7 +50,7 @@ export function UsersPage() {
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <h3>Crear usuario</h3>
+            <h2>Crear usuario</h2>
             <p>Asigna roles `ADMIN`, `ANALYST` o `VIEWER`.</p>
           </div>
         </div>
@@ -59,9 +59,9 @@ export function UsersPage() {
           <input placeholder="Email" type="email" value={form.email} onChange={(e) => setForm((current) => ({ ...current, email: e.target.value }))} />
           <input placeholder="Contrasena" type="password" value={form.password} onChange={(e) => setForm((current) => ({ ...current, password: e.target.value }))} />
           <select value={form.role} onChange={(e) => setForm((current) => ({ ...current, role: e.target.value }))}>
-            <option value="ADMIN">ADMIN</option>
-            <option value="ANALYST">ANALYST</option>
-            <option value="VIEWER">VIEWER</option>
+            <option value="ADMIN">Administrador</option>
+            <option value="ANALYST">Analista</option>
+            <option value="VIEWER">Consulta</option>
           </select>
           <button className="primary-button" type="submit">
             Crear usuario
@@ -73,7 +73,7 @@ export function UsersPage() {
       <section className="panel table-panel">
         <div className="panel-heading">
           <div>
-            <h3>Usuarios registrados</h3>
+            <h2>Usuarios registrados</h2>
             <p>Administracion basica de acceso</p>
           </div>
         </div>

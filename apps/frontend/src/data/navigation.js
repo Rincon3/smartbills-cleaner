@@ -1,11 +1,11 @@
 export const navigation = [
-  { to: "/app", label: "Dashboard", icon: "dashboard" },
-  { to: "/app/invoices", label: "Invoices", icon: "invoices" },
-  { to: "/app/upload", label: "Upload", icon: "upload", mutate: true },
+  { to: "/app", label: "Tablero", icon: "dashboard" },
+  { to: "/app/invoices", label: "Facturas", icon: "invoices" },
+  { to: "/app/upload", label: "Cargar", icon: "upload", mutate: true },
   { to: "/app/consult", label: "Consultas", icon: "consult" },
   { to: "/app/users", label: "Usuarios", icon: "users", admin: true },
-  { to: "/app/audit", label: "Auditoria", icon: "audit", admin: true },
-  { to: "/app/settings", label: "Settings", icon: "settings" }
+  { to: "/app/audit", label: "Auditoría", icon: "audit", admin: true },
+  { to: "/app/settings", label: "Ajustes", icon: "settings" }
 ];
 
 export function navigationFor(user) {

@@ -13,6 +13,32 @@ export function assertProductionSecrets(processEnv = process.env) {
   }
 }
 
+export function isAllowedOrigin(origin, { configured = "", nodeEnv = "development" } = {}) {
+  if (!origin) {
+    return true;
+  }
+
+  const allowed = String(configured)
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  if (allowed.includes(origin)) {
+    return true;
+  }
+
+  if (nodeEnv === "production") {
+    return false;
+  }
+
+  try {
+    const hostname = new URL(origin).hostname;
+    return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+  } catch {
+    return false;
+  }
+}
+
 export const env = {
   port: Number(process.env.PORT || 4000),
   jwtSecret: process.env.JWT_SECRET || "change-me",

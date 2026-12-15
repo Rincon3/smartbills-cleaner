@@ -28,7 +28,7 @@ export function AdvancedSearchForm({
     <form className="panel advanced-search" onSubmit={onSubmit}>
       <div className="panel-heading">
         <div>
-          <h3>Búsqueda avanzada</h3>
+          <h2>Búsqueda avanzada</h2>
           <p>Filtros SQL primero; si hay texto, el orden es semántico (pgvector).</p>
         </div>
       </div>
@@ -55,7 +55,7 @@ export function AdvancedSearchForm({
               <option value="QUEUED">En cola</option>
               <option value="PROCESSING">Procesando</option>
               <option value="PROCESSED">Procesada</option>
-              <option value="ERROR">Error OCR</option>
+              <option value="ERROR">Con error</option>
             </select>
           </label>
         ) : null}

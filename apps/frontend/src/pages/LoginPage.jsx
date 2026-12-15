@@ -28,27 +28,26 @@ export function LoginPage() {
   };
 
   return (
-    <div className="login-screen">
+    <main className="login-screen">
       <section className="login-card">
         <div className="login-copy">
           <p className="eyebrow">EDITORIAL AUTOMATION</p>
           <h1>SmartBills Cleaner</h1>
           <p>
-            MVP funcional para centralizar carga, OCR , validacion y seguimiento de
-            facturas editoriales.
+            Carga facturas, revisa los campos extraídos y consulta solo las de tu usuario.
           </p>
           <div className="login-badges">
             <span>JWT Auth</span>
             <span>Prisma + PostgreSQL</span>
-            <span>OCR </span>
+            <span>OCR local</span>
           </div>
         </div>
 
         <form className="login-form" onSubmit={submit}>
-          <h2>Iniciar sesion</h2>
+          <h2>Iniciar sesión</h2>
           <p>Usa cualquiera de los usuarios seed para entrar al sistema.</p>
           <Link className="back-link" to="/">
-            Volver al landing
+            Volver al inicio
           </Link>
           <label>
             Email
@@ -59,7 +58,7 @@ export function LoginPage() {
             />
           </label>
           <label>
-            Contrasena
+            Contraseña
             <input
               type="password"
               value={form.password}
@@ -68,7 +67,7 @@ export function LoginPage() {
           </label>
           {error ? <div className="error-banner">{error}</div> : null}
           <button className="primary-button" type="submit" disabled={loading}>
-            {loading ? "Entrando..." : "Entrar al dashboard"}
+            {loading ? "Entrando..." : "Entrar"}
           </button>
           <div className="login-hint">
             <strong>Usuarios de prueba</strong>
@@ -80,6 +79,6 @@ export function LoginPage() {
           </div>
         </form>
       </section>
-    </div>
+    </main>
   );
 }

@@ -28,7 +28,7 @@ export function AuditPage() {
       <section className="panel table-panel">
         <div className="panel-heading">
           <div>
-            <h3>Bitacora de auditoria</h3>
+            <h2>Bitácora de auditoría</h2>
             <p>Ultimos eventos registrados por el sistema</p>
           </div>
         </div>

@@ -29,17 +29,16 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="login-screen">
+    <main className="login-screen">
       <section className="login-card">
         <div className="login-copy">
-          <p className="eyebrow">ACCESO SELF-SERVICE</p>
-          <h1>Crea tu cuenta viewer</h1>
+          <p className="eyebrow">REGISTRO</p>
+          <h1>Crea tu cuenta</h1>
           <p>
-            Registra un usuario de tipo viewer desde la landing para explorar el MVP sin depender
-            de un administrador.
+            Registra un usuario de consulta para entrar sin depender de un administrador.
           </p>
           <div className="login-badges">
-            <span>Rol VIEWER</span>
+            <span>Rol de consulta</span>
             <span>Registro publico</span>
             <span>Ingreso inmediato</span>
           </div>
@@ -47,9 +46,9 @@ export function RegisterPage() {
 
         <form className="login-form" onSubmit={submit}>
           <h2>Registro de usuario</h2>
-          <p>El sistema te asigna automaticamente el rol `VIEWER`.</p>
+          <p>La cuenta nueva queda con permiso de consulta.</p>
           <Link className="back-link" to="/">
-            Volver al landing
+            Volver al inicio
           </Link>
           <label>
             Nombre completo
@@ -67,7 +66,7 @@ export function RegisterPage() {
             />
           </label>
           <label>
-            Contrasena
+            Contraseña
             <input
               type="password"
               value={form.password}
@@ -79,13 +78,13 @@ export function RegisterPage() {
             {loading ? "Creando cuenta..." : "Crear cuenta y entrar"}
           </button>
           <div className="login-hint">
-            <strong>Que podras hacer</strong>
-            <span>Entrar al dashboard</span>
+            <strong>Qué podrás hacer</strong>
+            <span>Entrar al tablero</span>
             <span>Consultar facturas y flujo</span>
           </div>
         </form>
       </section>
-    </div>
+    </main>
   );
 }
 
