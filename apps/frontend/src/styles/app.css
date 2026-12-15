@@ -600,25 +600,43 @@ button {
 .chart-bars {
   display: flex;
   align-items: end;
-  gap: 18px;
-  height: 300px;
-  padding-top: 28px;
+  gap: 4px;
+  height: 240px;
+  padding-top: 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.35);
 }
 
 .chart-column {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 4px;
   height: 100%;
   justify-content: end;
 }
 
 .chart-bar {
   width: 100%;
-  border-radius: 18px 18px 0 0;
-  background: linear-gradient(180deg, #2563eb, #1d4ed8);
+  max-width: 22px;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #60a5fa, #1d4ed8);
+}
+
+.chart-amount,
+.chart-tick,
+.chart-year {
+  font-size: 0.62rem;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--muted);
+}
+
+.chart-amount {
+  min-height: 0.8rem;
+  color: #1e3a8a;
+  font-weight: 700;
 }
 
 .chart-bar--ghost {
