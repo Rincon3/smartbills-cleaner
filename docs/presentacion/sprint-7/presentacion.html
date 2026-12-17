@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SmartBills Cleaner · Sprint 7 · Avance 2 TI3</title>
+<style>
+  :root {
+    --ink: #1a2421; --muted: #4a5c57; --line: #d8ddd9; --paper: #f6f5f1;
+    --primary: #1a5c52; --primary-d: #13463e; --soft: #e7efec;
+    --blue: #1e4a73; --blue-soft: #e8eef4;
+    --amber: #7a5200; --amber-soft: #f4ead4;
+    --green: #1d5c38; --green-soft: #e4efe8;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; background: #161918;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: var(--ink); overflow: hidden;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  #viewport { position: fixed; inset: 0 0 52px 0; display: grid; place-items: center; }
+  #stage { width: 1280px; height: 720px; position: relative; transform-origin: center center; }
+  .slide {
+    position: absolute; inset: 0; background: var(--paper);
+    overflow: hidden; display: none; flex-direction: column; padding: 28px 48px 48px;
+  }
+  .slide.active { display: flex; }
+  .slide::before {
+    content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px;
+    background: var(--primary);
+  }
+  .cover { background: #13211e; color: #fff; padding: 52px 64px; }
+  .cover::before { background: #c4a574; }
+  .cover .kicker { color: #c4a574; }
+  .cover h1 {
+    font-family: Palatino, "Palatino Linotype", Georgia, serif;
+    font-size: 40px; line-height: 1.16; font-weight: 600; margin: 16px 0 14px; max-width: 980px;
+  }
+  .cover .lead { font-size: 20px; color: #c5d4cf; max-width: 820px; line-height: 1.45; }
+  .cover .who { position: absolute; left: 64px; bottom: 44px; font-size: 16px; color: #9bb0aa; }
+  .kicker {
+    display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--primary); margin-bottom: 8px;
+  }
+  .title {
+    font-family: Palatino, "Palatino Linotype", Georgia, serif;
+    font-size: 28px; line-height: 1.2; font-weight: 600;
+  }
+  .body { margin-top: 14px; flex: 1; min-height: 0; }
+  h1, h2, h3, p { margin: 0; }
+  .foot {
+    position: absolute; left: 40px; right: 40px; bottom: 12px;
+    display: flex; justify-content: space-between; gap: 12px;
+    font-size: 14px; color: #5f7a75;
+  }
+  .foot a, a.gh { color: var(--blue); text-decoration: none; font-weight: 700; }
+  .cover .foot, .cover .foot a { color: #9fd4cb; }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; height: 100%; }
+  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; height: 100%; }
+  .row { display: flex; gap: 14px; height: 100%; min-height: 0; }
+  .col { flex: 1; min-width: 0; min-height: 0; }
+  .card { border: 1px solid var(--line); padding: 14px 16px; background: #fff; }
+  .card h3 { font-size: 17px; margin-bottom: 6px; }
+  .card p, .card li { font-size: 16px; color: var(--muted); line-height: 1.35; }
+  .card ul { margin: 0; padding-left: 18px; }
+  .card li { margin: 3px 0; }
+  .quote {
+    font-family: Palatino, Georgia, serif;
+    font-size: 24px; line-height: 1.4; color: var(--ink);
+    background: #fff; border-left: 3px solid var(--primary); padding: 18px 22px;
+  }
+  .card.soft { background: var(--soft); border-color: #bfe6df; }
+  .card.good { background: var(--green-soft); border-color: #bfe3cb; }
+  .card.plan { background: var(--blue-soft); border-color: #c5d8ef; }
+  .card.warn { background: var(--amber-soft); border-color: #ead7a8; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; line-height: 1.3; }
+  th { background: var(--ink); color: #fff; font-weight: 700; font-size: 13px; }
+  td b { color: var(--ink); }
+  table.codes { table-layout: auto; }
+  table.codes th:first-child, table.codes td:first-child { white-space: nowrap; width: 1%; }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .kpi { padding: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(196,165,116,.4); }
+  .kpi b { display: block; font-size: 26px; line-height: 1.05; color: #f3efe4; }
+  .kpi span { display: block; margin-top: 6px; font-size: 14px; color: #c5d4cf; line-height: 1.3; }
+  .shot { width: 100%; height: 100%; object-fit: contain; object-position: top left; border: 1px solid var(--line); background: #fff; display: block; }
+  .trio { height: auto; align-items: start; }
+  .trio figure { height: auto; }
+  .trio .shot { width: 100%; height: 230px; flex: none; object-fit: contain; object-position: left top; background: #fff; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; height: 100%; min-height: 0; }
+  .duo figure { height: 100%; min-height: 0; }
+  .duo .shot { flex: 1; min-height: 0; object-fit: contain; object-position: top center; }
+  .shot-box { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+  .shot-box .shot { flex: 1; min-height: 0; }
+  .cap { font-size: 14px; color: var(--muted); margin-top: 6px; }
+  figure { margin: 0; height: 100%; display: flex; flex-direction: column; min-height: 0; }
+  .trio { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; height: 100%; min-height: 0; }
+  .pipe { display: flex; align-items: stretch; gap: 6px; }
+  .pipe-step {
+    flex: 1; background: #fff; border: 1px solid var(--line);
+    padding: 12px 8px; text-align: center; font-size: 14px; font-weight: 650; line-height: 1.25;
+  }
+  .pipe-step small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 4px; }
+  .pipe-step.on { background: var(--soft); border-color: #8ec9bc; }
+  .pipe-arr { align-self: center; color: var(--primary); font-weight: 800; font-size: 18px; }
+  .ly { padding: 8px 10px; border: 1px solid; }
+  .ly h4 { font-size: 12px; margin: 0 0 6px; letter-spacing: .04em; text-transform: uppercase; }
+  .ly.p { background: #d7e6f7; border-color: #9bb8dc; }
+  .ly.s { background: #cfeae4; border-color: #8ec9bc; }
+  .ly.i { background: #fdeec2; border-color: #e2c36a; }
+  .ly.d { background: #d7eed8; border-color: #97c89a; }
+  .ly.h { background: #10302c; color: #fff; border-color: #10302c; }
+  .tools { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tool { background: #fff; border: 1px solid rgba(26,36,33,.16); padding: 4px 8px; font-size: 13px; font-weight: 650; }
+  .tool.new { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .ly.h .tool { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.22); }
+  .notes {
+    display: none; position: absolute; left: 20px; right: 20px; bottom: 46px;
+    background: rgba(14, 31, 29, .94); color: #e6f6f2; padding: 12px 16px;
+    font-size: 16px; line-height: 1.4; z-index: 4; max-height: 200px; overflow: auto;
+  }
+  body.show-notes .slide.active .notes { display: block; }
+  #nav {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 52px;
+    background: #121615; display: flex; align-items: center; gap: 12px;
+    padding: 0 18px; color: #8a9a95; font-size: 14px;
+  }
+  #nav button {
+    background: #1c2623; color: #d5e0dc; border: 1px solid #2c3a36;
+    padding: 7px 14px; border-radius: 9px; cursor: pointer; font-weight: 700; font-size: 15px;
+  }
+  #nav button:disabled { opacity: .35; cursor: default; }
+  #bar { flex: 1; height: 5px; background: #1c3a36; border-radius: 99px; overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 0; background: #2fc4ae; }
+  #ttl { min-width: 300px; text-align: right; }
+  #notes-page { display: none; }
+  body.notes-mode { overflow: auto; background: #fff; height: auto; }
+  body.notes-mode #viewport, body.notes-mode #nav { display: none !important; }
+  body.notes-mode #notes-page { display: block; max-width: 820px; margin: 0 auto; padding: 36px 28px 80px; }
+  #notes-page h1 { font-size: 28px; margin-bottom: 8px; }
+  #notes-page .lead { color: var(--muted); margin-bottom: 22px; font-size: 18px; }
+  #notes-page .n-item { border: 1px solid var(--line); padding: 14px 16px; margin: 0 0 12px; }
+  #notes-page .n-item h2 { font-size: 18px; margin-bottom: 6px; }
+  #notes-page .n-item p { font-size: 17px; line-height: 1.45; }
+  .term {
+    background: #13211e; color: #dce8e4; font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 14px; line-height: 1.45; padding: 14px 16px;
+  }
+  .term .ok { color: #7dcea0; font-weight: 700; }
+  .term .warn { color: #e7b56a; font-weight: 700; }
+  .term p { margin: 0 0 8px; }
+  .term p:last-child { margin: 0; }
+  code {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.92em;
+    background: rgba(26, 92, 82, .08);
+    padding: 0 4px;
+  }
+  .trio.short { height: auto; flex: none; }
+  .trio.short .shot { height: 168px; }
+  table.tight th, table.tight td { padding: 5px 8px; font-size: 13px; }
+  @media print {
+    html, body { overflow: visible; height: auto; background: #fff; }
+    #viewport { position: static; display: block; }
+    #nav, .notes { display: none !important; }
+    #stage { transform: none !important; width: auto; height: auto; position: static; }
+    .slide {
+      position: relative; display: flex !important;
+      width: 13.333in; height: 7.5in; page-break-after: always; break-after: page;
+    }
+    @page { size: 13.333in 7.5in; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+<section class="slide cover active" data-title="De qué trata este avance" data-sec="1">
+  <span class="kicker">Trabajo Integrador 3 · Avance 2 · Sprint 7</span>
+  <h1>Qué se puede usar hoy: consultar el gasto, leer el peso y marcar la fecha que falta.</h1>
+  <p class="lead">SmartBills Cleaner. La página publicada en el sprint anterior sigue. Este avance suma el tablero de quien consulta, la lectura del monto y del vencimiento, los ajustes de la pantalla y el artículo de las tres primeras secciones.</p>
+  <div class="kpi-row" style="margin-top:36px;max-width:1040px">
+    <div class="kpi"><b>Tablero</b><span>Gasto, serie mensual, proveedores y filtro de fechas. Solo facturas procesadas de quien consulta.</span></div>
+    <div class="kpi"><b>Lectura</b><span>El punto de miles no se parte. Si no hay fecha, el campo dice «No identificado».</span></div>
+    <div class="kpi"><b>Artículo</b><span>Ficha, problema, objetivos y arquitectura, en formato de artículo.</span></div>
+    <div class="kpi"><b>Interfaz</b><span>Medición de accesibilidad y corrección de lo que la herramienta confirmó.</span></div>
+  </div>
+  <p class="who">Miguel Rincón · producto y desarrollo · Maestría en Computación para el Desarrollo de Aplicaciones Inteligentes</p>
+  <div class="foot"><span>Universidad del Valle · Avance 2</span><span>1 · El avance · 1/14</span></div>
+  <aside class="notes">Buenas tardes. Soy Miguel Rincón. Este es el Avance 2 del Trabajo Integrador, el sprint 7 de SmartBills Cleaner. La aplicación ya estaba publicada. Hoy muestro lo que se puede usar encima de esa página: consultar el gasto de las facturas procesadas, leer un monto colombiano sin partirlo en centavos, y dejar en «No identificado» la fecha que el documento no trae. También quedó escrito el inicio del artículo: la ficha del proyecto, el problema y la arquitectura. Al final cuento una lectura nueva, solo para el documento equivalente de EMCALI, y por qué medí un OCR abierto y no lo metí. No voy a leer cifras de las facturas de demostración. Esas cifras no son el resultado.</aside>
+</section>
+
+<section class="slide" data-title="Qué pedía el plan y qué está listo" data-sec="1">
+  <span class="kicker">Qué pedía el plan y qué está listo</span>
+  <h2 class="title">La página ya estaba publicada. Este sprint le agrega el tablero y la lectura de la factura.</h2>
+  <div class="body">
+    <table>
+      <thead>
+        <tr><th>Lo que el plan ponía en este sprint</th><th>Puntos</th><th>Dónde quedó</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Publicar la aplicación: imagen, secretos y página segura</td><td>8</td><td><b>Cerrado en el sprint anterior.</b> Este sprint usa esa misma página. No se vuelve a publicar desde cero.</td></tr>
+        <tr><td>Leer el punto de miles y la fecha de vencimiento</td><td>3</td><td><b>Hecho.</b> Pull request 7, en la rama principal.</td></tr>
+        <tr><td>Tablero de gasto</td><td>5</td><td>El plan lo tenía descartado. <b>Se reabrió</b> y funciona en la página. Pull request 6.</td></tr>
+        <tr><td>Artículo: ficha del proyecto y arquitectura</td><td>4</td><td><b>Cerradas en Jira.</b> Las tres primeras secciones.</td></tr>
+        <tr><td>Medir la pantalla y ajustar lo que falló</td><td>4</td><td>Medido en el diseño anterior. El ajuste está en el pull request 5. <b>La herramienta no se repitió</b> sobre el diseño nuevo.</td></tr>
+        <tr><td>Evidencia de este proceso</td><td>1</td><td>Estas diapositivas y las páginas para Confluence. Siguen en el computador.</td></tr>
+      </tbody>
+    </table>
+    <div class="g2" style="height:auto;margin-top:14px">
+      <div class="card good"><h3>Qué se puede mostrar hoy</h3><p>Una persona entra a la página, ve sus facturas procesadas en pesos, filtra por fecha y el monto de una lectura nueva respeta el punto de miles.</p></div>
+      <div class="card warn"><h3>Qué sigue abierto</h3><p>Repetir la medición de accesibilidad sobre el diseño nuevo, y subir la evidencia de este proceso al repositorio.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Plan vigente, sprints 5 a 8. La reapertura del tablero queda escrita aquí y en Jira.</span><span>1 · El avance · 2/14</span></div>
+  <aside class="notes">El plan ponía en este sprint la publicación: la imagen, los secretos y la página segura. Eso ya se cerró en el sprint anterior. Aquí se usa esa misma dirección. Lo nuevo es la lectura del punto de miles y de la fecha de vencimiento, el tablero de gasto —que el plan tenía descartado y se volvió a abrir— y el artículo de las tres primeras secciones, cerrado en Jira. La medición de accesibilidad se hizo sobre el diseño anterior. El arreglo visual ya está en el código, pero la herramienta no se volvió a pasar. Sigue pendiente repetir esa medición y subir la evidencia de este proceso al repositorio.</aside>
+</section>
+
+<section class="slide" data-title="Objetivo de este sprint" data-sec="2">
+  <span class="kicker">Objetivo de este sprint</span>
+  <h2 class="title">Ver el gasto real, no partir el peso colombiano y no inventar la fecha.</h2>
+  <div class="body" style="display:flex;flex-direction:column;gap:16px">
+    <p class="quote">En la página de pruebas, quien entra ve el gasto de sus facturas ya procesadas. Un monto con punto de miles no se parte en centavos. Si el documento no trae la fecha, el campo queda en «No identificado».</p>
+    <div class="pipe">
+      <div class="pipe-step">1 · Medir<small>Lighthouse 13.8 y axe-core 4.14</small></div>
+      <div class="pipe-arr">→</div>
+      <div class="pipe-step">2 · Corregir<small>LoginPage, AppLayout, app.css · PR #5</small></div>
+      <div class="pipe-arr">→</div>
+      <div class="pipe-step on">3 · parseMoney<small>extractInvoiceFields.js · PR #7</small></div>
+      <div class="pipe-arr">→</div>
+      <div class="pipe-step on">4 · /summary<small>dashboardSummary.js · PR #6</small></div>
+    </div>
+    <div class="card soft"><p><code>parseMoney</code> corre al ingerir el PDF, en <code>invoiceRoutes.js</code>. El tablero lee el <code>total</code> ya guardado en Prisma. No hay un job que vuelva a extraer las filas anteriores.</p></div>
+  </div>
+  <div class="foot"><span>1 punto de historia ≈ 4 horas · una sola persona</span><span>2 · El trabajo · 3/14</span></div>
+  <aside class="notes">El objetivo cabe en la pantalla: gasto de las facturas procesadas, el punto de miles intacto, y «No identificado» si el texto no trae fecha. El orden en código es este. Primero Lighthouse 13.8 y axe-core 4.14 sobre la URL pública. Después el pull request 5 toca LoginPage, AppLayout y app.css. Después parseMoney en extractInvoiceFields.js, pull request 7. Al final GET /api/dashboard/summary, en dashboardSummary.js, pull request 6. parseMoney corre al cargar el PDF, no al pintar el tablero. Una fila vieja de Prisma no se vuelve a extraer.</aside>
+</section>
+
+<section class="slide" data-title="Historias terminadas" data-sec="2">
+  <span class="kicker">Historias terminadas y lo que se atravesó</span>
+  <h2 class="title">Tres funciones ya están en la aplicación. El artículo de las primeras secciones está cerrado.</h2>
+  <div class="body row">
+    <div class="col" style="flex:1.35">
+      <table class="codes">
+        <thead><tr><th>Tarjeta</th><th>Qué es</th><th>Puntos</th><th>Dónde está</th></tr></thead>
+        <tbody>
+          <tr><td><b>SBC-91</b></td><td>Ajustes de interfaz y acceso local</td><td>2</td><td><a class="gh" data-h="5342f36">5342f36</a> · PR #5</td></tr>
+          <tr><td><b>SBC-78</b></td><td>Tablero de gasto de quien consulta</td><td>5</td><td><a class="gh" data-h="062691d">062691d</a> · PR #6</td></tr>
+          <tr><td><b>SBC-76</b></td><td>Punto de miles, vencimiento y fecha ausente</td><td>3</td><td><a class="gh" data-h="cee8eec">cee8eec</a> · PR #7</td></tr>
+          <tr><td><b>SBC-82</b></td><td>Ficha, contexto y objetivos</td><td>2</td><td>Artículo. Cerrada en Jira.</td></tr>
+          <tr><td><b>SBC-83</b></td><td>Arquitectura, pantalla e inteligencia</td><td>2</td><td>La misma pieza, sección 3. Cerrada en Jira.</td></tr>
+        </tbody>
+      </table>
+      <p class="cap">La rama principal quedó en <a class="gh" data-h="c66a525">c66a525</a>. Una rama por función. La medición de accesibilidad y la evidencia de este proceso siguen en el computador.</p>
+    </div>
+    <div class="col" style="display:flex;flex-direction:column;gap:10px">
+      <div class="card warn"><h3>Qué se atravesó</h3><p>El trabajo automático de GitHub termina en verde y no publica: faltan las claves. El usuario de la cuenta no puede entrar a la máquina por el canal previsto. El primer intento de actualizarla no corrió.</p></div>
+      <div class="card good"><h3>Cómo quedó la página</h3><p>Se apagó un momento, se conservó el disco y al encender sirvió el programa nuevo. La salud de la aplicación responde bien. El programa anterior ya no es el de la página de inicio.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Repositorio Rincon3/smartbills-cleaner. El artículo todavía no está en ese remoto.</span><span>2 · El trabajo · 4/14</span></div>
+  <aside class="notes">En la aplicación, en la rama principal, quedaron tres funciones: los ajustes de la interfaz, el tablero de gasto de quien consulta, y la lectura de los miles, del vencimiento y de la fecha ausente. Cada una tiene su pull request: el 5, el 6 y el 7. El artículo son dos historias de Jira, las dos cerradas: la ficha, el contexto y los objetivos, y la arquitectura. El PDF todavía no está en el repositorio remoto. El trabajo automático de GitHub termina en verde y no publica, porque faltan las claves. La página se actualizó apagando un momento la máquina, sin borrar el disco. Al terminar la demostración hay que apagar la máquina, no eliminarla: si se elimina, se pierde el disco.</aside>
+</section>
+
+<section class="slide" data-title="Del texto de la factura al tablero" data-sec="3">
+  <span class="kicker">Cómo pasa el dato de la factura al tablero</span>
+  <h2 class="title">El gasto que ve la persona sale del texto de su factura, en la misma aplicación.</h2>
+  <div class="body" style="display:flex;flex-direction:column;gap:14px">
+    <div class="pipe">
+      <div class="pipe-step">ocrEngine.js<small>pdfjs-dist, o pdftotext</small></div>
+      <div class="pipe-arr">→</div>
+      <div class="pipe-step on">extractInvoiceFields.js<small>parseMoney y parseDate</small></div>
+      <div class="pipe-arr">→</div>
+      <div class="pipe-step">invoiceRoutes.js<small>Prisma Invoice</small></div>
+      <div class="pipe-arr">→</div>
+      <div class="pipe-step on">dashboardSummary.js<small>GET /api/dashboard/summary</small></div>
+      <div class="pipe-arr">→</div>
+      <div class="pipe-step on">DashboardPage.jsx<small>BarChartCard</small></div>
+    </div>
+    <div class="g3">
+      <div class="card"><h3>Entrada</h3><p><code>extractDocumentPages</code> usa <code>pdftotext</code> si está en el PATH; si no, <code>pdfjs-dist</code>. El texto normalizado entra a <code>extractInvoiceFields</code>.</p></div>
+      <div class="card"><h3>Regla</h3><p><code>MONEY_CANDIDATE</code> toma el grupo de miles antes que el decimal corto. <code>parseDate</code> solo acepta <code>YYYY-MM-DD</code> o <code>DD/MM/YYYY</code>. Sin match, el campo queda «No identificado».</p></div>
+      <div class="card"><h3>Salida</h3><p><code>loadDashboard(req.user, req.query)</code>. Solo estado <code>PROCESSED</code>. El IVA entra si <code>0 ≤ vat ≤ total</code>. Si <code>from &gt; to</code>, responde 400.</p></div>
+    </div>
+    <div class="card soft"><p>Pruebas: <code>extractInvoiceFields.test.js</code> y <code>dashboardSummary.test.js</code>, con <code>node --test</code>. Commits <code>cee8eec</code> y <code>062691d</code>.</p></div>
+  </div>
+  <div class="foot"><span>Que cada persona vea solo lo suyo viene del sprint anterior. Este sprint lo reutiliza.</span><span>3 · La conexión · 5/14</span></div>
+  <aside class="notes">No hay un servicio nuevo. El dato pasa por cinco archivos. ocrEngine.js saca el texto con pdfjs-dist, o con pdftotext si está instalado. extractInvoiceFields.js aplica parseMoney y parseDate. invoiceRoutes.js guarda la fila en Prisma. dashboardSummary.js responde GET /api/dashboard/summary: solo facturas PROCESSED, y el IVA solo si está entre cero y el total. Si el rango de fechas viene invertido, responde 400. DashboardPage.jsx pinta la serie con BarChartCard. Las pruebas son extractInvoiceFields.test.js y dashboardSummary.test.js, con node --test.</aside>
+</section>
+
+<section class="slide" data-title="El artículo escrito" data-sec="3">
+  <span class="kicker">El artículo escrito · ficha, problema y arquitectura</span>
+  <h2 class="title">Las tres primeras secciones quedaron escritas: ficha del proyecto, problema y arquitectura.</h2>
+  <div class="body duo">
+    <figure>
+      <img class="shot" src="assets/articulo-ficha.png" alt="Primera página del artículo: título, resumen y ficha del proyecto" />
+      <p class="cap">Ficha, contexto y objetivos. Roles, problema y el contrato del anteproyecto.</p>
+    </figure>
+    <figure>
+      <img class="shot" src="assets/articulo-arquitectura.png" alt="Página de arquitectura: capas, stack y flujo de siete pasos" />
+      <p class="cap">Capas, lo que está en ejecución y el recorrido de una pregunta.</p>
+    </figure>
+  </div>
+  <div class="foot"><span>Cinco páginas. El cuerpo son cuatro. Las secciones 4 a 9 no entran en esta pieza.</span><span>3 · La conexión · 6/14</span></div>
+  <aside class="notes">El documento está en formato de artículo. Son cinco páginas: cuatro de contenido y la bibliografía. A la izquierda, la ficha, el contexto y los objetivos. A la derecha, la arquitectura: las capas, lo que está en ejecución y el recorrido de una pregunta. Cuando se redactó, el tablero todavía figuraba como historia reabierta. Esa función ya está hecha y la muestro en la diapositiva que sigue. No hay un modelo entrenado propio. Sigue la lectura local del documento, el modelo de lenguaje para la respuesta, y la cita de la factura de donde salió el dato. Las secciones cuatro a nueve no entran en esta pieza.</aside>
+</section>
+
+<section class="slide" data-title="El tablero en la página pública" data-sec="4">
+  <span class="kicker">Demostración · https://3-143-33-168.sslip.io/app</span>
+  <h2 class="title">Quien entra ve su gasto: por mes, por proveedor y con filtro de fechas.</h2>
+  <div class="body shot-box">
+    <img class="shot" src="assets/tablero-publico.png" alt="Tablero público con serie mensual, ranking de proveedores y filtro de fechas" />
+  </div>
+  <div class="foot"><span>Los montos son de demostración. La función es el resumen, no esas cifras.</span><span>4 · La demostración · 7/14</span></div>
+  <aside class="notes">Esta captura es de la dirección pública, con la sesión de demostración. No leo los pesos. Lo que hay que ver es la función: la serie por mes de emisión, el ranking de proveedores y el filtro de fechas. Si un mes no tiene facturas, no se dibuja la barra. La pantalla avisa que la suma usa el total ya guardado. Si no hay sesión, esa consulta pide autenticación.</aside>
+</section>
+
+<section class="slide" data-title="Evaluación de usabilidad" data-sec="4">
+  <span class="kicker">Lighthouse 13.8 · axe-core 4.14 · escritorio · URL pública</span>
+  <h2 class="title">Cuatro fallos confirmados, y el archivo que los corrige. La medición no se repitió.</h2>
+  <div class="body" style="display:flex;flex-direction:column;gap:8px">
+    <div class="trio short">
+      <figure>
+        <img class="shot" src="assets/login-14dic.png" alt="Login medido con Lighthouse, accesibilidad 97" />
+        <p class="cap">/login · accesibilidad 97 · buenas prácticas 100 · axe 2</p>
+      </figure>
+      <figure>
+        <img class="shot" src="assets/facturas-14dic.png" alt="Facturas medidas con Lighthouse, accesibilidad 87" />
+        <p class="cap">/app/invoices · 87 · 100 · axe 2</p>
+      </figure>
+      <figure>
+        <img class="shot" src="assets/chat-14dic.png" alt="Consultas medidas con Lighthouse, accesibilidad 93" />
+        <p class="cap">/app/consult · 93 · 100 · axe 1</p>
+      </figure>
+    </div>
+    <table class="tight">
+      <thead><tr><th>Regla de axe</th><th>Qué marcó</th><th>Código que cambió</th></tr></thead>
+      <tbody>
+        <tr><td><b>landmark-one-main</b></td><td>El login no tenía <code>&lt;main&gt;</code>.</td><td><code>LoginPage.jsx</code> y <code>RegisterPage.jsx</code></td></tr>
+        <tr><td><b>button-name</b></td><td>Campana y ayuda, iconos sin nombre.</td><td><code>AppLayout.jsx</code> · <code>aria-label</code></td></tr>
+        <tr><td><b>heading-order</b></td><td>«Búsqueda avanzada» era <code>h3</code> sin <code>h2</code>.</td><td><code>AdvancedSearchForm.jsx</code> · ahora <code>h2</code></td></tr>
+        <tr><td><b>color-contrast</b></td><td>Eliminar: 3,04. El mínimo es 4,5.</td><td><code>app.css</code> · <code>.ghost-button.danger</code> a <code>#9f1239</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="foot"><span>Informe SBC-90. El contraste que axe dejó en incompleto no entra. Falta repetir Lighthouse y axe después del PR #5.</span><span>4 · La demostración · 8/14</span></div>
+  <aside class="notes">Estas capturas son las tres pantallas medidas, con sesión de administrador en facturas y consultas, y sin token en el login. Lighthouse 13.8, accesibilidad: login 97, facturas 87, consultas 93. Buenas prácticas, 100 en las tres. axe-core 4.14 confirmó cuatro reglas. landmark-one-main: el login no tenía un main; quedó en LoginPage y RegisterPage. button-name: la campana y la ayuda no tenían nombre; AppLayout les puso aria-label. heading-order: Búsqueda avanzada era un h3 sin h2; AdvancedSearchForm lo pasó a h2. color-contrast: Eliminar daba 3,04 contra un mínimo de 4,5; en app.css el rojo del botón pasó a #9f1239. No repetí Lighthouse ni axe después de ese pull request. No hay puntuación nueva.</aside>
+</section>
+
+<section class="slide" data-title="Cómo se comprobó" data-sec="5">
+  <span class="kicker">Cada regla tiene una prueba o una respuesta de la página</span>
+  <h2 class="title">Cada regla se comprobó con una prueba automática o con la página pública.</h2>
+  <div class="body g2">
+    <div>
+      <table class="tight">
+        <thead><tr><th>Criterio</th><th>Prueba</th><th>Resultado</th></tr></thead>
+        <tbody>
+          <tr><td>Punto de miles</td><td><code>parseMoney</code></td><td>Entero. No se parte en centavos.</td></tr>
+          <tr><td>Decimal corto</td><td><code>parseMoney</code></td><td>Se conserva.</td></tr>
+          <tr><td>Sin fecha visible</td><td><code>parseDate</code></td><td><b>No identificado</b>. No usa el día de la carga.</td></tr>
+          <tr><td>Vencimiento y emisión</td><td><code>extractDueDate</code></td><td>Si el texto trae las dos, no se confunden.</td></tr>
+          <tr><td>Fechas invertidas</td><td><code>loadDashboard</code></td><td>400. No consulta.</td></tr>
+          <tr><td>IVA mayor que el total</td><td><code>summarizeDashboard</code></td><td>Fuera de la suma.</td></tr>
+        </tbody>
+      </table>
+      <p class="cap"><code>node --test</code>. <code>extractInvoiceFields.test.js</code> 9, <code>processInvoiceDocument.test.js</code> 1, <code>dashboardSummary.test.js</code> 4. La suite del sprint 6 cerró en 55. Este paquete no la vuelve a contar.</p>
+    </div>
+    <div class="term">
+      <p>URL pública, bundle de Vite en la EC2</p>
+      <p>GET /api/health → <span class="ok">200</span> {"status":"ok"}</p>
+      <p>GET /api/dashboard/summary sin token → <span class="warn">401</span></p>
+      <p>GET /uploads sin token → <span class="warn">404</span></p>
+      <p style="margin-top:12px">El JS de inicio ya no es index-C03rOCdd.js.</p>
+      <p>El nuevo trae «Total gastado», «Vs mes anterior» y «Gasto por mes».</p>
+      <p style="margin-top:12px">cd.yml, paso «Skip without publish secrets»: el job del PR #7 terminó en verde y escribió que no había secretos. No desplegó.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Cambios cee8eec y 062691d. Si la lectura no halló fecha, esa fecha interna no se muestra como leída.</span><span>5 · Las pruebas · 9/14</span></div>
+  <aside class="notes">Las pruebas son node --test. parseMoney cubre el punto de miles y el decimal corto, en extractInvoiceFields.test.js. parseDate, si no hay fecha, deja «No identificado». loadDashboard, con el rango invertido, responde 400 y no consulta. summarizeDashboard deja fuera un IVA mayor que el total. En la URL, GET /api/health responde 200. El summary sin token responde 401. /uploads sin token responde 404. El JavaScript de inicio ya no es index-C03rOCdd.js. En cd.yml, el paso Skip without publish secrets dejó el job del pull request 7 en verde y escribió que no había secretos. Eso no desplegó.</aside>
+</section>
+
+<section class="slide" data-title="Por qué quedó así" data-sec="5">
+  <span class="kicker">Por qué quedó así</span>
+  <h2 class="title">Cuatro cambios de código, con el archivo al lado.</h2>
+  <div class="body g2">
+    <div class="card"><h3>1 · <code>parseMoney</code></h3><p><code>extractInvoiceFields.js</code>. <code>MONEY_CANDIDATE</code> tomaba antes el decimal corto y partía el monto colombiano. Ahora el grupo de miles va primero. Un decimal de uno o dos dígitos se conserva. Solo en una extracción nueva.</p></div>
+    <div class="card"><h3>2 · <code>parseDate</code></h3><p>Sin match, <code>dateField</code> escribe «No identificado». <code>storedIssueDate</code> en <code>invoiceRoutes.js</code> igual llena la columna, que es obligatoria, pero ese valor no se muestra como fecha leída. El vencimiento no sustituye a la emisión.</p></div>
+    <div class="card"><h3>3 · <code>summarizeDashboard</code></h3><p><code>dashboardSummary.js</code>. El IVA entra a la suma solo si <code>vat &gt;= 0</code> y <code>vat &lt;= total</code>. Una lectura por encima del total no infla el indicador.</p></div>
+    <div class="card"><h3>4 · <code>cd.yml</code></h3><p>El paso «Skip without publish secrets» termina en verde y no llama a la instancia si faltan <code>EC2_INSTANCE_ID</code> y las claves. La URL se actualizó en la máquina, conservando el volumen de Postgres.</p></div>
+  </div>
+  <div class="foot"><span>No se volvieron a ajustar proveedor ni IVA contra las facturas de prueba del sprint 5.</span><span>5 · Las pruebas · 10/14</span></div>
+  <aside class="notes">Cuatro cambios, con el archivo. parseMoney, en extractInvoiceFields.js: el grupo de miles gana al decimal corto. Solo en una extracción nueva. parseDate: si no hay match, el campo visible dice «No identificado». storedIssueDate igual llena la columna de Prisma, que es obligatoria, pero esa fecha no se muestra como leída. summarizeDashboard descarta el IVA si es negativo o mayor que el total. cd.yml, en el paso Skip without publish secrets, no despliega si faltan el id de la instancia y las claves. La URL se actualizó en la máquina, sin borrar el volumen. No se volvieron a afinar proveedor ni IVA contra el conjunto del sprint 5.</aside>
+</section>
+
+<section class="slide" data-title="En qué consiste la lectura de EMCALI" data-sec="5">
+  <span class="kicker">extractInvoiceFields.js · perfil emcali</span>
+  <h2 class="title">EMCALI se lee con un perfil propio. La factura comercial no se toca.</h2>
+  <div class="body g2">
+    <table class="tight">
+      <thead><tr><th>Campo</th><th>De dónde sale</th></tr></thead>
+      <tbody>
+        <tr><td>Proveedor</td><td>Fijo. No el primer «proveedor» del texto.</td></tr>
+        <tr><td>Número</td><td><code>Pago Electrónico</code>. El otro número queda en «Documento equivalente».</td></tr>
+        <tr><td>Fechas</td><td>Mes en español: expedición y vencimiento.</td></tr>
+        <tr><td>IVA</td><td>Solo la línea <code>+ IVA</code>. <code>.00</code> queda en 0.</td></tr>
+        <tr><td>kWh y energía</td><td><code>Valor Consumo Energía</code> y el primer <code>TOTAL $</code> que sigue.</td></tr>
+        <tr><td>Servicios</td><td>Último total de acueducto, alcantarillado, aseo y alumbrado.</td></tr>
+      </tbody>
+    </table>
+    <div>
+      <div class="card"><h3>La compuerta</h3><p><code>isEmcaliEquivalent</code> exige las dos frases <code>EMPRESAS MUNICIPALES DE CALI</code> y <code>DOCUMENTO EQUIVALENTE</code>. Si falta una, sigue el lector comercial. <code>mergeExtractedFields</code> no deja que un modelo cambie el proveedor ni el IVA.</p></div>
+      <div class="card"><h3>La pantalla</h3><p><code>UtilityReading.jsx</code> muestra consumo, valor del kWh y el corte por servicio al cargar y al validar. Las filas ya guardadas no se vuelven a leer. El tablero sigue sumando el total del documento.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>pdftotext en el contenedor. pdfjs si ese binario no está. El perfil corre después, sobre el texto.</span><span>5 · Las pruebas · 11/14</span></div>
+  <aside class="notes">El fallo no era el OCR. El texto ya salía. El lector comercial toma el primer proveedor, y ahí está el tecnológico. Parte Facturación y el número queda en cion. parseDate no entiende Noviembre 23-2026. La palabra iva dentro de EQUIVALENTE se come el número del documento. El cambio es un perfil. isEmcaliEquivalent abre solo si están Empresas Municipales de Cali y Documento equivalente. extractEmcaliEquivalent llena pago electrónico, las dos fechas con el mes en español, el IVA de la línea más IVA, el kWh y el total de cada servicio. UtilityReading muestra eso en la carga y en el panel de validar. Una factura de Enel no entra en esta compuerta. Una fila vieja no se relee.</aside>
+</section>
+
+<section class="slide" data-title="Precisión de esta plantilla" data-sec="5">
+  <span class="kicker">11 PDF · 14 casillas · emcaliPrecision.test.js</span>
+  <h2 class="title">En esta plantilla se pasa de 11 % a 100 %. En otra factura, no.</h2>
+  <div class="body g2">
+    <div>
+      <table class="tight">
+        <thead><tr><th>Lector</th><th>Aciertos</th><th>Precisión</th></tr></thead>
+        <tbody>
+          <tr><td><code>main</code> <code>c66a525</code></td><td>17 / 154</td><td>11,0 %</td></tr>
+          <tr><td>Perfil EMCALI</td><td>154 / 154</td><td>100 %</td></tr>
+        </tbody>
+      </table>
+      <table class="tight" style="margin-top:12px">
+        <thead><tr><th>Casilla</th><th>Antes</th><th>Después</th></tr></thead>
+        <tbody>
+          <tr><td>Proveedor, número, fechas, IVA, equivalente</td><td>0 / 11</td><td>11 / 11</td></tr>
+          <tr><td>Total</td><td>11 / 11</td><td>11 / 11</td></tr>
+          <tr><td>kWh, unitario, energía y servicios</td><td>1 / 11</td><td>11 / 11</td></tr>
+          <tr><td>Aseo</td><td>0 / 11</td><td>11 / 11</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Qué mide y qué no</h3>
+      <p>El «antes» es el archivo <code>extractInvoiceFields.js</code> de <code>c66a525</code>, sobre el mismo texto de los 11 PDF. El 1/11 de kWh es la cuenta solo de aseo: no trae consumo y no inventarlo cuenta.</p>
+      <p>El 100 % es un formato. Enel, ETB o un documento equivalente de otra ciudad no tienen esas dos frases y siguen con el lector comercial. Si EMCALI cambia un rótulo, este perfil también falla.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Los PDF de domicilio no van al repositorio: traen nombre, dirección y contrato.</span><span>5 · Las pruebas · 12/14</span></div>
+  <aside class="notes">La prueba emcaliPrecision compara el lector de main, commit c66a525, con el perfil, sobre los once PDF. Catorce casillas por cuenta, ciento cincuenta y cuatro en total. Antes, diecisiete aciertos, once por ciento. Después, las ciento cincuenta y cuatro. El total ya estaba bien. Proveedor, número, fechas, IVA y el documento equivalente pasaron de cero a once. El uno de once en kilovatios es la cuenta que solo trae aseo: no inventar el consumo cuenta como acierto. Esto no es la exactitud del producto. Una factura que no sea esta plantilla no entra al perfil.</aside>
+</section>
+
+<section class="slide" data-title="Por qué no entra un modelo chico" data-sec="5">
+  <span class="kicker">imageOcrCompare.mjs · PNG a 150 dpi · CPU local</span>
+  <h2 class="title">El OCR abierto chico no sostiene el 100 % y queda debajo de Tesseract.</h2>
+  <div class="body g2">
+    <table class="tight">
+      <thead><tr><th>Lectura de los 11</th><th>Casillas</th><th>Tiempo</th></tr></thead>
+      <tbody>
+        <tr><td>Capa de texto del PDF</td><td>154 / 154</td><td>0,6 s</td></tr>
+        <tr><td>Tesseract, el de <code>ocrEngine.js</code></td><td>67 / 154</td><td>28 s</td></tr>
+        <tr><td>RapidOCR, modelo abierto chico</td><td>16 / 154</td><td>99 s</td></tr>
+      </tbody>
+    </table>
+    <div class="card">
+      <h3>La decisión</h3>
+      <p>La imagen es una rasterización limpia, no una foto. Aun así RapidOCR acierta menos y tarda más. En una página simple de Enel, los dos leen proveedor, NIT, fechas y total, e inventan número e IVA. En la factura comercial de prueba, Tesseract empata con el texto y RapidOCR pierde el proveedor.</p>
+      <p>El perfil se queda para el PDF digital. Tesseract sigue para la imagen. El modelo no entra: no cabe holgado en la t3.small y no mejora la lectura.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Medido en local el 17 dic 2026. No se llamó a Azure ni a Google. La página pública todavía no tiene este perfil.</span><span>5 · Las pruebas · 13/14</span></div>
+  <aside class="notes">Para justificar la decisión rastericé los once PDF a PNG, a ciento cincuenta dpi, y los leí con Tesseract y con RapidOCR. El mismo extractor puntúa las ciento cincuenta y cuatro casillas. La capa de texto sigue en cien por ciento y tarda seis décimas. Tesseract baja a sesenta y siete de ciento cincuenta y cuatro y tarda veintiocho segundos. RapidOCR baja a dieciséis y tarda noventa y nueve segundos. En la imagen de Enel, que es el texto de la prueba unitaria y no un PDF real, los dos motores leen lo importante e inventan número e IVA. Por eso el modelo chico no entra. La página pública todavía tiene el lector anterior: este cambio está en la rama.</aside>
+</section>
+
+<section class="slide cover" data-title="Qué queda listo y qué sigue" data-sec="6">
+  <span class="kicker">Qué queda listo y qué sigue</span>
+  <h1>Queda listo el tablero, la lectura de la factura y el inicio del artículo.</h1>
+  <div class="g2" style="margin-top:28px;height:auto">
+    <div class="card" style="background:rgba(255,255,255,.04);border-color:rgba(196,165,116,.35);color:#e7f2ee">
+      <h3 style="color:#f3efe4">Qué queda listo</h3>
+      <p style="color:#c5d4cf">Quien consulta ve su gasto en la página. El lector respeta el peso colombiano y marca la fecha que falta. En local, el documento equivalente de EMCALI acierta las 14 casillas de esa plantilla. El artículo cubre la ficha, el problema y la arquitectura.</p>
+    </div>
+    <div class="card" style="background:rgba(255,255,255,.04);border-color:rgba(196,165,116,.35)">
+      <h3 style="color:#f3efe4">Qué sigue</h3>
+      <p style="color:#c5d4cf">Publicar el perfil de EMCALI: la página pública todavía no lo tiene. No cambiarlo por un OCR abierto: en imagen bajó a 16 de 154. Las secciones 4 a 9 del artículo. Repetir la accesibilidad. Al salir, apagar la máquina. No eliminarla.</p>
+    </div>
+  </div>
+  <p class="quote" style="margin-top:22px;background:transparent;color:#f3efe4;border-left-color:#c4a574;padding-left:16px">Una función se sustenta si se puede usar en la aplicación, y si hay una prueba o una página del artículo que la sostiene.</p>
+  <div class="foot"><a href="https://3-143-33-168.sslip.io">https://3-143-33-168.sslip.io</a><span>6 · El cierre · 14/14</span></div>
+  <aside class="notes">De este avance se llevan cuatro cosas. La persona consulta su gasto en la página. El lector respeta el peso colombiano y marca la fecha que falta. El documento equivalente de EMCALI, en local, acierta las catorce casillas de esa plantilla, y un OCR abierto chico no lo mejora. El artículo cubre la ficha, el problema y la arquitectura. La página pública todavía no tiene el perfil: hay que publicar la rama. Siguen las secciones cuatro a nueve y repetir la accesibilidad. Al salir de la demostración, apagar la máquina. No eliminarla. Gracias.</aside>
+</section>
+
+</div></div>
+
+<div id="nav">
+  <button id="prev" type="button">Anterior</button>
+  <button id="next" type="button">Siguiente</button>
+  <div id="bar"><i id="prog"></i></div>
+  <span id="ttl"></span>
+</div>
+<div id="notes-page">
+  <h1>Qué decir · Sprint 7 · Avance 2</h1>
+  <p class="lead">Tecla S para volver a las diapositivas. Flechas para avanzar. N muestra el texto sobre la diapositiva. F pantalla completa. Unos 18 minutos. No leer los montos de las facturas de demostración.</p>
+  <div id="notes-list"></div>
+</div>
+<script>
+const SECTIONS = { 1: "El avance", 2: "El trabajo", 3: "La conexión", 4: "La demostración", 5: "Las pruebas", 6: "El cierre" };
+const slides = [...document.querySelectorAll(".slide")];
+const stage = document.getElementById("stage");
+let cur = Math.max(0, (parseInt(location.hash.replace(/\D/g, ""), 10) || 1) - 1);
+document.querySelectorAll("a.gh[data-h]").forEach((a) => {
+  a.href = "https://github.com/Rincon3/smartbills-cleaner/commit/" + a.getAttribute("data-h");
+  a.target = "_blank";
+  a.rel = "noopener";
+});
+function fit() {
+  const s = Math.min(window.innerWidth / 1280, (window.innerHeight - 52) / 720);
+  stage.style.transform = "scale(" + s + ")";
+}
+function show(i) {
+  cur = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((el, n) => el.classList.toggle("active", n === cur));
+  document.getElementById("prog").style.width = ((cur + 1) / slides.length) * 100 + "%";
+  document.getElementById("ttl").textContent = (cur + 1) + " / " + slides.length + " · " + SECTIONS[slides[cur].dataset.sec];
+  document.getElementById("prev").disabled = cur === 0;
+  document.getElementById("next").disabled = cur === slides.length - 1;
+  history.replaceState(null, "", (location.search || "") + "#" + (cur + 1));
+}
+function buildNotes() {
+  const box = document.getElementById("notes-list");
+  slides.forEach((slide, i) => {
+    const item = document.createElement("article");
+    item.className = "n-item";
+    const h = document.createElement("h2");
+    h.textContent = (i + 1) + ". " + (slide.dataset.title || "");
+    const p = document.createElement("p");
+    const note = slide.querySelector(".notes");
+    p.textContent = note ? note.textContent : "";
+    item.append(h, p);
+    box.appendChild(item);
+  });
+}
+document.getElementById("prev").onclick = () => show(cur - 1);
+document.getElementById("next").onclick = () => show(cur + 1);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "s" || e.key === "S") { e.preventDefault(); document.body.classList.toggle("notes-mode"); return; }
+  if (document.body.classList.contains("notes-mode")) return;
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(cur + 1); }
+  if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+  if (e.key === "Home") show(0);
+  if (e.key === "End") show(slides.length - 1);
+  if (e.key === "n" || e.key === "N") document.body.classList.toggle("show-notes");
+  if (e.key === "f" || e.key === "F") {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  }
+});
+window.addEventListener("resize", fit);
+window.addEventListener("hashchange", () => {
+  const n = parseInt(location.hash.replace(/\D/g, ""), 10);
+  if (!isNaN(n)) show(n - 1);
+});
+buildNotes();
+fit();
+show(cur);
+</script>
+</body>
+</html>

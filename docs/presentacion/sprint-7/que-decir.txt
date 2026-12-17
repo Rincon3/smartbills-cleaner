@@ -1,0 +1,133 @@
+QUÉ DECIR · Avance 2 · Sprint 7 · SmartBills Cleaner
+Unos 18 minutos. No leas los montos de las facturas de demostración.
+En la presentación: flechas para cambiar, N muestra este texto sobre la diapositiva, S abre esta misma lista, F pantalla completa.
+
+
+1. De qué trata este avance
+
+Buenas tardes. Soy Miguel Rincón. Este es el Avance 2 del Trabajo Integrador, el sprint 7 de SmartBills Cleaner.
+
+La aplicación ya estaba publicada. Hoy muestro lo que se puede usar encima de esa página: consultar el gasto de las facturas procesadas, leer un monto colombiano sin partirlo en centavos, y dejar en «No identificado» la fecha que el documento no trae. También quedó escrito el inicio del artículo: la ficha del proyecto, el problema y la arquitectura. Al final cuento una lectura nueva, solo para el documento equivalente de EMCALI, y por qué medí un OCR abierto y no lo metí.
+
+No voy a leer cifras de las facturas de demostración. Esas cifras no son el resultado.
+
+
+2. Qué pedía el plan y qué está listo
+
+El plan ponía en este sprint la publicación: la imagen, los secretos y la página segura. Eso ya se cerró en el sprint anterior. Aquí se usa esa misma dirección.
+
+Lo nuevo es la lectura del punto de miles y de la fecha de vencimiento, el tablero de gasto —que el plan tenía descartado y se volvió a abrir— y el artículo de las tres primeras secciones, cerrado en Jira.
+
+La medición de accesibilidad se hizo sobre el diseño anterior. El arreglo visual ya está en el código, pero la herramienta no se volvió a pasar.
+
+Sigue pendiente repetir esa medición y subir la evidencia de este proceso al repositorio.
+
+
+3. Objetivo de este sprint
+
+El objetivo cabe en la pantalla: gasto de las facturas procesadas, el punto de miles intacto, y «No identificado» si el texto no trae fecha.
+
+El orden en código es este. Primero Lighthouse 13.8 y axe-core 4.14 sobre la URL pública. Después el pull request 5 toca LoginPage, AppLayout y app.css. Después parseMoney en extractInvoiceFields.js, pull request 7. Al final GET /api/dashboard/summary, en dashboardSummary.js, pull request 6.
+
+parseMoney corre al cargar el PDF, no al pintar el tablero. Una fila vieja de Prisma no se vuelve a extraer.
+
+
+4. Historias terminadas
+
+En la aplicación, en la rama principal, quedaron tres funciones: los ajustes de la interfaz, el tablero de gasto de quien consulta, y la lectura de los miles, del vencimiento y de la fecha ausente. Cada una tiene su pull request: el 5, el 6 y el 7.
+
+El artículo son dos historias de Jira, las dos cerradas: la ficha, el contexto y los objetivos, y la arquitectura. El PDF todavía no está en el repositorio remoto.
+
+El trabajo automático de GitHub termina en verde y no publica, porque faltan las claves. La página se actualizó apagando un momento la máquina, sin borrar el disco. Al terminar la demostración hay que apagar la máquina, no eliminarla: si se elimina, se pierde el disco.
+
+
+5. Del texto de la factura al tablero
+
+No hay un servicio nuevo. El dato pasa por cinco archivos. ocrEngine.js saca el texto con pdfjs-dist, o con pdftotext si está instalado. extractInvoiceFields.js aplica parseMoney y parseDate. invoiceRoutes.js guarda la fila en Prisma. dashboardSummary.js responde GET /api/dashboard/summary: solo facturas PROCESSED, y el IVA solo si está entre cero y el total. Si el rango de fechas viene invertido, responde 400. DashboardPage.jsx pinta la serie con BarChartCard.
+
+Las pruebas son extractInvoiceFields.test.js y dashboardSummary.test.js, con node --test.
+
+
+6. El artículo escrito
+
+El documento está en formato de artículo. Son cinco páginas: cuatro de contenido y la bibliografía. A la izquierda, la ficha, el contexto y los objetivos. A la derecha, la arquitectura: las capas, lo que está en ejecución y el recorrido de una pregunta.
+
+Cuando se redactó, el tablero todavía figuraba como historia reabierta. Esa función ya está hecha y la muestro en la diapositiva que sigue. No hay un modelo entrenado propio. Sigue la lectura local del documento, el modelo de lenguaje para la respuesta, y la cita de la factura de donde salió el dato.
+
+Las secciones cuatro a nueve no entran en esta pieza.
+
+
+7. El tablero en la página pública
+
+Esta captura es de la dirección pública, con la sesión de demostración. No leo los pesos. Lo que hay que ver es la función: la serie por mes de emisión, el ranking de proveedores y el filtro de fechas. Si un mes no tiene facturas, no se dibuja la barra. La pantalla avisa que la suma usa el total ya guardado. Si no hay sesión, esa consulta pide autenticación.
+
+
+8. Evaluación de usabilidad
+
+Estas capturas son las tres pantallas medidas, con sesión de administrador en facturas y consultas, y sin token en el login. Lighthouse 13.8, accesibilidad: login 97, facturas 87, consultas 93. Buenas prácticas, 100 en las tres.
+
+axe-core 4.14 confirmó cuatro reglas. landmark-one-main: el login no tenía un main; quedó en LoginPage y RegisterPage. button-name: la campana y la ayuda no tenían nombre; AppLayout les puso aria-label. heading-order: Búsqueda avanzada era un h3 sin h2; AdvancedSearchForm lo pasó a h2. color-contrast: Eliminar daba 3,04 contra un mínimo de 4,5; en app.css el rojo del botón pasó a #9f1239.
+
+No repetí Lighthouse ni axe después de ese pull request. No hay puntuación nueva.
+
+
+9. Cómo se comprobó
+
+Las pruebas son node --test. parseMoney cubre el punto de miles y el decimal corto, en extractInvoiceFields.test.js. parseDate, si no hay fecha, deja «No identificado». loadDashboard, con el rango invertido, responde 400 y no consulta. summarizeDashboard deja fuera un IVA mayor que el total.
+
+En la URL, GET /api/health responde 200. El summary sin token responde 401. /uploads sin token responde 404. El JavaScript de inicio ya no es index-C03rOCdd.js.
+
+En cd.yml, el paso Skip without publish secrets dejó el job del pull request 7 en verde y escribió que no había secretos. Eso no desplegó.
+
+
+10. Por qué quedó así
+
+Cuatro cambios, con el archivo.
+
+parseMoney, en extractInvoiceFields.js: el grupo de miles gana al decimal corto. Solo en una extracción nueva.
+
+parseDate: si no hay match, el campo visible dice «No identificado». storedIssueDate igual llena la columna de Prisma, que es obligatoria, pero esa fecha no se muestra como leída.
+
+summarizeDashboard descarta el IVA si es negativo o mayor que el total.
+
+cd.yml, en el paso Skip without publish secrets, no despliega si faltan el id de la instancia y las claves. La URL se actualizó en la máquina, sin borrar el volumen.
+
+No se volvieron a afinar proveedor ni IVA contra el conjunto del sprint 5.
+
+
+11. En qué consiste la lectura de EMCALI
+
+El fallo no era el OCR. El texto ya salía. El lector comercial toma el primer proveedor, y ahí está el tecnológico. Parte Facturación y el número queda en cion. parseDate no entiende «Noviembre 23-2026». La palabra iva dentro de EQUIVALENTE se come el número del documento.
+
+El cambio es un perfil, en extractInvoiceFields.js. isEmcaliEquivalent abre solo si están «Empresas Municipales de Cali» y «Documento equivalente». extractEmcaliEquivalent llena el pago electrónico, las dos fechas con el mes en español, el IVA de la línea «+ IVA», el kWh y el total de cada servicio. UtilityReading.jsx lo muestra al cargar y al validar. mergeExtractedFields no deja que un modelo cambie el proveedor ni el IVA.
+
+Una factura de Enel no entra en esa compuerta. Una fila ya guardada no se relee. El tablero sigue sumando el total del documento.
+
+
+12. Precisión de esta plantilla
+
+La prueba es emcaliPrecision.test.js. Compara el lector de main, commit c66a525, con el perfil, sobre los once PDF. Catorce casillas por cuenta: ciento cincuenta y cuatro.
+
+Antes, diecisiete aciertos: once por ciento. Después, las ciento cincuenta y cuatro: cien por ciento. El total ya estaba bien, once de once. Proveedor, número, fechas, IVA y el documento equivalente pasaron de cero a once. En kWh y en los servicios, el uno de once es la cuenta que solo trae aseo: no inventar el consumo cuenta.
+
+Esto no es la exactitud del producto. Otra plantilla no entra al perfil. Los PDF no van al repositorio: traen nombre, dirección y contrato.
+
+
+13. Por qué no entra un modelo chico
+
+Rastericé los once PDF a PNG, a ciento cincuenta dpi, y los leí con Tesseract —el que ya usa ocrEngine.js— y con RapidOCR, un OCR abierto chico, en CPU. El mismo extractor puntúa las casillas.
+
+La capa de texto sigue en ciento cincuenta y cuatro de ciento cincuenta y cuatro y tarda seis décimas. Tesseract baja a sesenta y siete y tarda veintiocho segundos. RapidOCR baja a dieciséis y tarda noventa y nueve segundos.
+
+En la imagen de Enel, que es el texto de la prueba unitaria y no un PDF real, los dos leen proveedor, NIT, fechas y total, e inventan número e IVA. En la factura comercial de prueba, Tesseract empata con el texto y RapidOCR pierde el proveedor.
+
+Por eso el modelo no entra. Tampoco cabe holgado en la t3.small. No llamé a Azure ni a Google. La página pública todavía tiene el lector anterior: este cambio está en la rama.
+
+
+14. Qué queda listo y qué sigue
+
+De este avance se llevan cuatro cosas. La persona consulta su gasto en la página. El lector respeta el peso colombiano y marca la fecha que falta. El documento equivalente de EMCALI, en local, acierta las catorce casillas de esa plantilla, y un OCR abierto chico no lo mejora. El artículo cubre la ficha, el problema y la arquitectura.
+
+La página pública todavía no tiene el perfil: hay que publicar la rama. Siguen las secciones cuatro a nueve y repetir la accesibilidad. Al salir de la demostración, apagar la máquina. No eliminarla.
+
+Gracias.
