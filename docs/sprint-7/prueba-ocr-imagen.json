@@ -1,0 +1,618 @@
+{
+  "dpi": 150,
+  "tesseract": "spa+eng --psm 6, el mismo llamado que ocrEngine.js",
+  "rapidocr": "rapidocr-onnxruntime, modelos chicos PP-OCR en CPU",
+  "nota": "Los PNG se borran al terminar. Enel es el texto de la prueba unitaria pintado a una imagen, no un PDF real de Enel. La factura comercial se compara contra su propia capa de texto.",
+  "emcali": [
+    {
+      "label": "539480563",
+      "scores": {
+        "capa de texto": {
+          "hits": 14,
+          "total": 14,
+          "misses": [],
+          "ms": 63,
+          "pages": 2
+        },
+        "tesseract": {
+          "hits": 1,
+          "total": 14,
+          "misses": [
+            "proveedor",
+            "numero",
+            "expedicion",
+            "vencimiento",
+            "iva",
+            "equivalente",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "aseo",
+            "alumbrado"
+          ],
+          "ms": 2552,
+          "pages": 2
+        },
+        "rapidocr": {
+          "hits": 1,
+          "total": 14,
+          "misses": [
+            "proveedor",
+            "numero",
+            "expedicion",
+            "vencimiento",
+            "total",
+            "equivalente",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "aseo",
+            "alumbrado"
+          ],
+          "ms": 10561,
+          "pages": 2
+        }
+      }
+    },
+    {
+      "label": "539480690",
+      "scores": {
+        "capa de texto": {
+          "hits": 14,
+          "total": 14,
+          "misses": [],
+          "ms": 59,
+          "pages": 1
+        },
+        "tesseract": {
+          "hits": 13,
+          "total": 14,
+          "misses": [
+            "equivalente"
+          ],
+          "ms": 1008,
+          "pages": 1
+        },
+        "rapidocr": {
+          "hits": 7,
+          "total": 14,
+          "misses": [
+            "proveedor",
+            "numero",
+            "expedicion",
+            "vencimiento",
+            "total",
+            "equivalente",
+            "aseo"
+          ],
+          "ms": 4518,
+          "pages": 1
+        }
+      }
+    },
+    {
+      "label": "539480953",
+      "scores": {
+        "capa de texto": {
+          "hits": 14,
+          "total": 14,
+          "misses": [],
+          "ms": 60,
+          "pages": 3
+        },
+        "tesseract": {
+          "hits": 1,
+          "total": 14,
+          "misses": [
+            "proveedor",
+            "numero",
+            "expedicion",
+            "vencimiento",
+            "iva",
+            "equivalente",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "aseo",
+            "alumbrado"
+          ],
+          "ms": 3096,
+          "pages": 3
+        },
+        "rapidocr": {
+          "hits": 1,
+          "total": 14,
+          "misses": [
+            "proveedor",
+            "numero",
+            "expedicion",
+            "vencimiento",
+            "total",
+            "equivalente",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "aseo",
+            "alumbrado"
+          ],
+          "ms": 11736,
+          "pages": 3
+        }
+      }
+    },
+    {
+      "label": "539480206",
+      "scores": {
+        "capa de texto": {
+          "hits": 14,
+          "total": 14,
+          "misses": [],
+          "ms": 56,
+          "pages": 2
+        },
+        "tesseract": {
+          "hits": 8,
+          "total": 14,
+          "misses": [
+            "numero",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado"
+          ],
+          "ms": 2926,
+          "pages": 2
+        },
+        "rapidocr": {
+          "hits": 1,
+          "total": 14,
+          "misses": [
+            "proveedor",
+            "numero",
+            "expedicion",
+            "vencimiento",
+            "total",
+            "equivalente",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "aseo",
+            "alumbrado"
+          ],
+          "ms": 8779,
+          "pages": 2
+        }
+      }
+    },
+    {
+      "label": "539480450",
+      "scores": {
+        "capa de texto": {
+          "hits": 14,
+          "total": 14,
+          "misses": [],
+          "ms": 58,
+          "pages": 3
+        },
+        "tesseract": {
+          "hits": 7,
+          "total": 14,
+          "misses": [
+            "numero",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "alumbrado"
+          ],
+          "ms": 3901,
+          "pages": 3
+        },
+        "rapidocr": {
+          "hits": 1,
+          "total": 14,
+          "misses": [
+            "proveedor",
+            "numero",
+            "expedicion",
+            "vencimiento",
+            "total",
+            "equivalente",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "aseo",
+            "alumbrado"
+          ],
+          "ms": 12067,
+          "pages": 3
+        }
+      }
+    },
+    {
+      "label": "539480569",
+      "scores": {
+        "capa de texto": {
+          "hits": 14,
+          "total": 14,
+          "misses": [],
+          "ms": 50,
+          "pages": 2
+        },
+        "tesseract": {
+          "hits": 11,
+          "total": 14,
+          "misses": [
+            "energia",
+            "acueducto",
+            "alcantarillado"
+          ],
+          "ms": 2721,
+          "pages": 2
+        },
+        "rapidocr": {
+          "hits": 0,
+          "total": 14,
+          "misses": [
+            "proveedor",
+            "numero",
+            "expedicion",
+            "vencimiento",
+            "iva",
+            "total",
+            "equivalente",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "aseo",
+            "alumbrado"
+          ],
+          "ms": 8922,
+          "pages": 2
+        }
+      }
+    },
+    {
+      "label": "539480465",
+      "scores": {
+        "capa de texto": {
+          "hits": 14,
+          "total": 14,
+          "misses": [],
+          "ms": 57,
+          "pages": 2
+        },
+        "tesseract": {
+          "hits": 8,
+          "total": 14,
+          "misses": [
+            "numero",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado"
+          ],
+          "ms": 2249,
+          "pages": 2
+        },
+        "rapidocr": {
+          "hits": 1,
+          "total": 14,
+          "misses": [
+            "proveedor",
+            "numero",
+            "expedicion",
+            "vencimiento",
+            "total",
+            "equivalente",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "aseo",
+            "alumbrado"
+          ],
+          "ms": 8124,
+          "pages": 2
+        }
+      }
+    },
+    {
+      "label": "539480987",
+      "scores": {
+        "capa de texto": {
+          "hits": 14,
+          "total": 14,
+          "misses": [],
+          "ms": 49,
+          "pages": 2
+        },
+        "tesseract": {
+          "hits": 1,
+          "total": 14,
+          "misses": [
+            "proveedor",
+            "numero",
+            "expedicion",
+            "vencimiento",
+            "iva",
+            "equivalente",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "aseo",
+            "alumbrado"
+          ],
+          "ms": 2386,
+          "pages": 2
+        },
+        "rapidocr": {
+          "hits": 1,
+          "total": 14,
+          "misses": [
+            "proveedor",
+            "numero",
+            "expedicion",
+            "vencimiento",
+            "total",
+            "equivalente",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "aseo",
+            "alumbrado"
+          ],
+          "ms": 8444,
+          "pages": 2
+        }
+      }
+    },
+    {
+      "label": "539480615",
+      "scores": {
+        "capa de texto": {
+          "hits": 14,
+          "total": 14,
+          "misses": [],
+          "ms": 56,
+          "pages": 2
+        },
+        "tesseract": {
+          "hits": 1,
+          "total": 14,
+          "misses": [
+            "proveedor",
+            "numero",
+            "expedicion",
+            "vencimiento",
+            "iva",
+            "equivalente",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "aseo",
+            "alumbrado"
+          ],
+          "ms": 2284,
+          "pages": 2
+        },
+        "rapidocr": {
+          "hits": 1,
+          "total": 14,
+          "misses": [
+            "proveedor",
+            "numero",
+            "expedicion",
+            "vencimiento",
+            "total",
+            "equivalente",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "aseo",
+            "alumbrado"
+          ],
+          "ms": 8327,
+          "pages": 2
+        }
+      }
+    },
+    {
+      "label": "539480824",
+      "scores": {
+        "capa de texto": {
+          "hits": 14,
+          "total": 14,
+          "misses": [],
+          "ms": 58,
+          "pages": 2
+        },
+        "tesseract": {
+          "hits": 8,
+          "total": 14,
+          "misses": [
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "alumbrado"
+          ],
+          "ms": 2695,
+          "pages": 2
+        },
+        "rapidocr": {
+          "hits": 1,
+          "total": 14,
+          "misses": [
+            "proveedor",
+            "numero",
+            "expedicion",
+            "vencimiento",
+            "total",
+            "equivalente",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "aseo",
+            "alumbrado"
+          ],
+          "ms": 9287,
+          "pages": 2
+        }
+      }
+    },
+    {
+      "label": "539480379",
+      "scores": {
+        "capa de texto": {
+          "hits": 14,
+          "total": 14,
+          "misses": [],
+          "ms": 59,
+          "pages": 2
+        },
+        "tesseract": {
+          "hits": 8,
+          "total": 14,
+          "misses": [
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "alumbrado"
+          ],
+          "ms": 2377,
+          "pages": 2
+        },
+        "rapidocr": {
+          "hits": 1,
+          "total": 14,
+          "misses": [
+            "proveedor",
+            "numero",
+            "expedicion",
+            "vencimiento",
+            "total",
+            "equivalente",
+            "kwh",
+            "unitario",
+            "energia",
+            "acueducto",
+            "alcantarillado",
+            "aseo",
+            "alumbrado"
+          ],
+          "ms": 7935,
+          "pages": 2
+        }
+      }
+    }
+  ],
+  "emcaliTotales": {
+    "capa de texto": {
+      "hits": 154,
+      "total": 154,
+      "ms": 625
+    },
+    "tesseract": {
+      "hits": 67,
+      "total": 154,
+      "ms": 28195
+    },
+    "rapidocr": {
+      "hits": 16,
+      "total": 154,
+      "ms": 98700
+    }
+  },
+  "enel": {
+    "label": "enel-imagen",
+    "scores": {
+      "capa de texto": {
+        "hits": 7,
+        "total": 7,
+        "misses": [],
+        "ms": 72,
+        "pages": 1
+      },
+      "tesseract": {
+        "hits": 5,
+        "total": 7,
+        "misses": [
+          "numero",
+          "iva"
+        ],
+        "ms": 280,
+        "pages": 1
+      },
+      "rapidocr": {
+        "hits": 5,
+        "total": 7,
+        "misses": [
+          "numero",
+          "iva"
+        ],
+        "ms": 931,
+        "pages": 1
+      }
+    }
+  },
+  "comercial": {
+    "label": "factura-comercial",
+    "scores": {
+      "capa de texto": {
+        "hits": 7,
+        "total": 7,
+        "misses": [],
+        "ms": 60,
+        "pages": 1
+      },
+      "tesseract": {
+        "hits": 7,
+        "total": 7,
+        "misses": [],
+        "ms": 298,
+        "pages": 1
+      },
+      "rapidocr": {
+        "hits": 6,
+        "total": 7,
+        "misses": [
+          "proveedor"
+        ],
+        "ms": 990,
+        "pages": 1
+      }
+    }
+  }
+}

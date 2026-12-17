@@ -109,6 +109,96 @@ test("deriva subtotal cuando solo hay total e IVA", () => {
   assert.equal(result.subtotal, 100000);
 });
 
+const emcaliBill = `
+EMPRESAS MUNICIPALES DE CALI E.I.C.E. E.S.P. Nit: 890.399.003-4
+No. Pago Electronico 539480615 DOCUMENTO EQUIVALENTE ELECTRONICO 20633553
+TOTAL A PAGAR $ 608,987.00 FECHA DE VENCIMIENTO Diciembre 02-2026 FECHA DE EXPEDICION Noviembre 23-2026
+Periodo Facturacion OCT 03 a NOV 03
+Proveedor Tecnologico: Carvajal Tecnologia y Servicios S.A.S Nit: 890.321.151-0
+ACUEDUCTO Uso Residencial TOTAL $115,600.00 ALCANTARILLADO Uso Residencial TOTAL $121,193.00
+ENERGIA Uso Residencial Consumo Actual 236 KWH Valor Consumo Energia 236.00 924.30 TOTAL $262,418.65
+ASEO uso residencial TOTAL $70,840.00 ALUMBRADO PUBLICO TOTAL $34,767.88
+SubTotal Servicios EMCALI 499,211.65 SubTotal Otros Servicios + AP + TS 110,020.35 + IVA .00
+`;
+
+test("un documento equivalente de EMCALI no usa al proveedor tecnologico ni el resto de Facturacion", () => {
+  const result = extractInvoiceFields(emcaliBill);
+  const value = (label) => result.fields.find((field) => field.label === label)?.value;
+
+  assert.equal(result.profile, "emcali");
+  assert.equal(result.supplier, "Empresas Municipales de Cali E.I.C.E. E.S.P.");
+  assert.equal(result.taxId, "890.399.003-4");
+  assert.equal(result.documentNumber, "539480615");
+  assert.equal(value("Documento equivalente"), "20633553");
+  assert.equal(result.issueDate, "2026-11-23");
+  assert.equal(result.dueDate, "2026-12-02");
+  assert.equal(result.total, 608987);
+  assert.equal(result.vat, 0);
+  assert.equal(result.subtotal, 608987);
+  assert.equal(value("Consumo actual (kWh)"), "236");
+  assert.equal(value("Valor unitario (kWh)"), "924.30");
+  assert.equal(value("Energia"), "262418.65");
+  assert.equal(value("Acueducto"), "115600.00");
+  assert.equal(value("Alcantarillado"), "121193.00");
+  assert.equal(value("Aseo"), "70840.00");
+  assert.equal(value("Alumbrado publico"), "34767.88");
+  assert.equal(value("Servicios EMCALI"), "499211.65");
+  assert.equal(result.documentNumber === "cion", false);
+});
+
+test("el IVA de EMCALI sale de la linea + IVA y no del numero del documento", () => {
+  const result = extractInvoiceFields(`
+    EMPRESAS MUNICIPALES DE CALI E.I.C.E. E.S.P. Nit: 890.399.003-4
+    Pago Electronico 539480569 DOCUMENTO EQUIVALENTE ELECTRONICO 20634036
+    TOTAL A PAGAR $ 1,134,151.00 FECHA DE VENCIMIENTO Diciembre 02-2026 FECHA DE EXPEDICION Noviembre 23-2026
+    Valor Consumo Energia 653.00 924.30 TOTAL $727,611.08
+    + IVA 532.19
+  `);
+  assert.equal(result.vat, 532.19);
+  assert.equal(result.total, 1134151);
+  assert.equal(result.subtotal, 1133618.81);
+  assert.equal(result.fields.find((field) => field.label === "Consumo actual (kWh)").value, "653");
+});
+
+test("una cuenta EMCALI sin bloque de energia deja el kWh vacio", () => {
+  const result = extractInvoiceFields(`
+    EMPRESAS MUNICIPALES DE CALI E.I.C.E. E.S.P. Nit: 890.399.003-4
+    Pago Electronico 539480690 DOCUMENTO EQUIVALENTE ELECTRONICO 20634035
+    TOTAL A PAGAR $ 100,242.00 FECHA DE VENCIMIENTO Diciembre 02-2026 FECHA DE EXPEDICION Noviembre 23-2026
+    ASEO uso comercial TOTAL $100,242.00
+    SubTotal Servicios EMCALI .00 SubTotal Otros Servicios 100,242.00 + IVA .00
+  `);
+  assert.equal(result.documentNumber, "539480690");
+  assert.equal(result.total, 100242);
+  assert.equal(result.vat, 0);
+  assert.equal(result.fields.some((field) => field.label === "Consumo actual (kWh)"), false);
+  assert.equal(result.fields.find((field) => field.label === "Aseo").value, "100242.00");
+  assert.equal(result.fields.find((field) => field.label === "Servicios EMCALI").value, "0.00");
+});
+
+test("pdftotext deja el numero equivalente antes de la palabra ELECTRONICO y el total de aseo despues del alumbrado", () => {
+  const result = extractInvoiceFields(`
+    EMPRESAS MUNICIPALES DE CALI E.I.C.E. E.S.P.
+    DOCUMENTO EQUIVALENTE                       20633553
+    Nit: 890.399.003-4 ELECTRONICO
+    No. Pago Electronico 539480615
+    TOTAL A PAGAR $ 608,987.00
+    FECHA DE VENCIMIENTO Diciembre 02-2026 FECHA DE EXPEDICION Noviembre 23-2026
+    ASEO uso residencial ALUMBRADO PUBLICO CALI 34,648.62 TOTAL $34,767.88 detalle TOTAL $70,840.00 TASA SEGURIDAD TOTAL $4,412.47
+    + IVA .00
+  `);
+  assert.equal(result.fields.find((field) => field.label === "Documento equivalente").value, "20633553");
+  assert.equal(result.fields.find((field) => field.label === "Aseo").value, "70840.00");
+  assert.equal(result.fields.find((field) => field.label === "Alumbrado publico").value, "34767.88");
+});
+
+test("el perfil EMCALI no deja que el modelo reemplace al proveedor del servicio", () => {
+  const rules = extractInvoiceFields(emcaliBill);
+  const merged = mergeExtractedFields(rules, { supplier: "Carvajal Tecnologia y Servicios S.A.S", vat: "20633553" });
+  assert.equal(merged.supplier, "Empresas Municipales de Cali E.I.C.E. E.S.P.");
+  assert.equal(merged.vat, 0);
+});
+
 test("fusiona extraccion por reglas con resultado de modelo", () => {
   const rules = extractInvoiceFields(sample);
   const merged = mergeExtractedFields(rules, {

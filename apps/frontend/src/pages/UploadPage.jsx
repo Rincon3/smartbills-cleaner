@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { api } from "../api/client";
 import { DocumentPreview } from "../components/DocumentPreview";
+import UtilityReading, { dueDateValue } from "../components/UtilityReading";
 import { useAuth } from "../context/AuthContext";
 import { canMutateInvoices } from "../utils/access";
 
@@ -120,7 +121,16 @@ export function UploadPage() {
               <span>Confianza OCR</span>
               <strong>{Math.round(uploadedInvoice.ocrAverageConfidence * 100)}%</strong>
             </div>
+            <div>
+              <span>Expedición</span>
+              <strong>{String(uploadedInvoice.issueDate || "").slice(0, 10) || "No identificado"}</strong>
+            </div>
+            <div>
+              <span>Vencimiento</span>
+              <strong>{dueDateValue(uploadedInvoice.fields) || "No identificado"}</strong>
+            </div>
           </div>
+          <UtilityReading fields={uploadedInvoice.fields} />
           <div className="confidence-list">
             {uploadedInvoice.fields.map((field) => (
               <div className="confidence-item" key={field.id}>

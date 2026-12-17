@@ -55,6 +55,34 @@ export function parseDate(raw) {
   return null;
 }
 
+const SPANISH_MONTHS = {
+  enero: "01",
+  febrero: "02",
+  marzo: "03",
+  abril: "04",
+  mayo: "05",
+  junio: "06",
+  julio: "07",
+  agosto: "08",
+  septiembre: "09",
+  setiembre: "09",
+  octubre: "10",
+  noviembre: "11",
+  diciembre: "12"
+};
+
+export function parseSpanishMonthDate(raw) {
+  const match = String(raw || "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .match(/([A-Za-z]+)\s+(\d{1,2})-(\d{4})/);
+  const month = match ? SPANISH_MONTHS[match[1].toLowerCase()] : null;
+  if (!month) {
+    return null;
+  }
+  return `${match[3]}-${month}-${match[2].padStart(2, "0")}`;
+}
+
 function normalize(text) {
   return String(text || "")
     .replace(/\u00a0/g, " ")
@@ -166,7 +194,130 @@ function dateField(label, value, confidence) {
   return { label, value, confidence };
 }
 
-function buildFields({ supplier, taxId, issueDate, dueDate, subtotal, vat, total, documentNumber, foundConfidence = 0.84 }) {
+function isEmcaliEquivalent(text) {
+  return /EMPRESAS MUNICIPALES DE CALI/i.test(text) && /DOCUMENTO EQUIVALENTE/i.test(text);
+}
+
+function flatten(text) {
+  return normalize(text).replace(/\s+/g, " ").trim();
+}
+
+function totalBeforeHeader(text, header) {
+  const match = text.match(new RegExp(`TOTAL\\s*\\$\\s*([\\d.,]+)[\\s_]*${header}`, "i"));
+  return match ? parseMoney(match[1]) : null;
+}
+
+function lastTotalInSection(text, header, stopHeaders) {
+  const start = text.search(new RegExp(`\\b${header}\\b`, "i"));
+  if (start < 0) {
+    return null;
+  }
+  const rest = text.slice(start + header.length);
+  let end = rest.length;
+  for (const stop of stopHeaders) {
+    const at = rest.search(new RegExp(`\\b${stop}\\b`, "i"));
+    if (at > 0 && at < end) {
+      end = at;
+    }
+  }
+  const totals = [...rest.slice(0, end).matchAll(/TOTAL\s*\$\s*([\d.,]+)/gi)];
+  return totals.length ? parseMoney(totals.at(-1)[1]) : null;
+}
+
+function extractAseoTotal(text) {
+  const besideHeader = totalBeforeHeader(text, "ALUMBRADO");
+  if (besideHeader != null) {
+    return besideHeader;
+  }
+  const tasa = [...text.matchAll(/TASA SEGURIDAD/gi)].at(-1)?.index ?? -1;
+  if (tasa >= 0) {
+    const window = text.slice(Math.max(0, tasa - 900), tasa);
+    const totals = [...window.matchAll(/TOTAL\s*\$\s*([\d.,]+)/gi)];
+    const alumbradoAt = window.search(/\bALUMBRADO\b/i);
+    const beforeHeader = alumbradoAt >= 0 ? totals.filter((match) => match.index < alumbradoAt) : [];
+    if (beforeHeader.length) {
+      return parseMoney(beforeHeader.at(-1)[1]);
+    }
+    if (totals.length >= 2) {
+      return parseMoney(totals.at(-1)[1]);
+    }
+    if (totals.length === 1) {
+      return parseMoney(totals[0][1]);
+    }
+  }
+  return lastTotalInSection(text, "ASEO", ["ALUMBRADO", "ULTIMO", "SubTotal"]);
+}
+
+function moneyField(label, amount) {
+  if (amount == null) {
+    return null;
+  }
+  return { label, value: amount.toFixed(2), confidence: 0.9 };
+}
+
+function extractEmcaliEquivalent(text) {
+  const source = flatten(text);
+  const paymentNumber = source.match(/Pago Electr[oó]nico\s+(\d+)/i)?.[1] || null;
+  const equivalentNumber = source.match(/DOCUMENTO EQUIVALENTE(?:\s+ELECTR[OÓ]NICO)?\s+(\d{6,})/i)?.[1] || null;
+  const documentNumber = paymentNumber || equivalentNumber;
+  const issueDate = parseSpanishMonthDate(source.match(/FECHA DE EXPEDICI[OÓ]N\s+([A-Za-zÁÉÍÓÚáéíóúñ]+\s+\d{1,2}-\d{4})/i)?.[1]);
+  const dueDate = parseSpanishMonthDate(source.match(/FECHA DE VENCIMIENTO\s+([A-Za-zÁÉÍÓÚáéíóúñ]+\s+\d{1,2}-\d{4})/i)?.[1]);
+  const total = parseMoney(source.match(/TOTAL A PAGAR\s+\$\s*([\d.,]+)/i)?.[1]);
+  const vat = parseMoney(source.match(/\+\s*IVA\s+(\.\d{1,2}|\d[\d.,]*)/i)?.[1]);
+  const subtotal = total != null && vat != null ? Number((total - vat).toFixed(2)) : null;
+  const taxId = extractTaxId(source).replace(/\s/g, "");
+  const supplier = "Empresas Municipales de Cali E.I.C.E. E.S.P.";
+
+  const energyLine = source.match(/Valor Consumo Energ[ií]a\s+([\d.,]+)\s+([\d.,]+)/i);
+  const consumption = energyLine ? parseMoney(energyLine[1]) : null;
+  const unitPrice = energyLine ? parseMoney(energyLine[2]) : null;
+  const energyTotal = energyLine
+    ? parseMoney(source.slice(source.toLowerCase().indexOf(energyLine[0].toLowerCase())).match(/TOTAL\s*\$\s*([\d.,]+)/i)?.[1])
+    : null;
+
+  const extras = [
+    equivalentNumber ? { label: "Documento equivalente", value: equivalentNumber, confidence: 0.9 } : null,
+    consumption != null ? { label: "Consumo actual (kWh)", value: String(consumption), confidence: 0.9 } : null,
+    unitPrice != null ? { label: "Valor unitario (kWh)", value: unitPrice.toFixed(2), confidence: 0.9 } : null,
+    moneyField("Energia", energyTotal),
+    moneyField("Acueducto", lastTotalInSection(source, "ACUEDUCTO", ["ALCANTARILLADO", "ENERGIA", "ASEO", "ALUMBRADO"])),
+    moneyField("Alcantarillado", lastTotalInSection(source, "ALCANTARILLADO", ["ENERGIA", "ASEO", "ULTIMO", "ALUMBRADO"])),
+    moneyField("Aseo", extractAseoTotal(source)),
+    moneyField("Alumbrado publico", parseMoney(source.match(/ALUMBRADO PUBLICO\b[\s\S]{0,700}?TOTAL\s*\$\s*([\d.,]+)/i)?.[1])),
+    moneyField("Servicios EMCALI", parseMoney(source.match(/SubTotal Servicios EMCALI\s+([\d.,]+)/i)?.[1])),
+    moneyField("Otros servicios", parseMoney(source.match(/SubTotal Otros Servicios(?:\s+\+\s*AP\s*\+\s*TS)?\s+([\d.,]+)/i)?.[1]))
+  ].filter(Boolean);
+
+  const fields = buildFields({
+    supplier,
+    taxId,
+    issueDate,
+    dueDate,
+    subtotal,
+    vat,
+    total,
+    documentNumber,
+    foundConfidence: 0.9,
+    extraFields: extras
+  });
+
+  return {
+    profile: "emcali",
+    supplier,
+    taxId: taxId || "No detectado",
+    issueDate,
+    subtotal: subtotal ?? 0,
+    vat: vat ?? 0,
+    total: total ?? 0,
+    documentNumber,
+    dueDate,
+    fields,
+    averageConfidence: total != null && taxId ? 0.93 : 0.55,
+    missingCore: !taxId || total == null
+  };
+}
+
+function buildFields({ supplier, taxId, issueDate, dueDate, subtotal, vat, total, documentNumber, foundConfidence = 0.84, extraFields = [] }) {
   const cleanedTaxId = String(taxId || "").replace(/\s/g, "");
   const fields = [];
 
@@ -183,6 +334,7 @@ function buildFields({ supplier, taxId, issueDate, dueDate, subtotal, vat, total
     { label: "IVA", value: (vat ?? 0).toFixed(2), confidence: vat != null ? foundConfidence : 0.3 },
     { label: "Total", value: (total ?? 0).toFixed(2), confidence: total != null ? foundConfidence : 0.28 }
   );
+  fields.push(...extraFields);
 
   return fields;
 }
@@ -196,6 +348,9 @@ function scoreField(value, weight) {
 
 export function extractInvoiceFields(ocrText, { invoiceNumberHint } = {}) {
   const text = normalize(ocrText);
+  if (isEmcaliEquivalent(text)) {
+    return extractEmcaliEquivalent(text);
+  }
   const taxId = extractTaxId(text);
 
   const dueDate = extractDueDate(text);
@@ -271,7 +426,7 @@ export function extractInvoiceFields(ocrText, { invoiceNumberHint } = {}) {
 }
 
 export function mergeExtractedFields(ruleResult, llmResult) {
-  if (!llmResult) {
+  if (!llmResult || ruleResult?.profile === "emcali") {
     return ruleResult;
   }
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { DocumentPreview } from "./DocumentPreview";
+import UtilityReading from "./UtilityReading";
 
 const labelToField = {
   Proveedor: "supplier",
@@ -49,6 +50,10 @@ export function InvoiceEditor({ invoice, onClose, onSave, readOnly = false }) {
       setSaving(false);
     }
   };
+
+  const dueIndex = form.fields.findIndex((field) => field.label === "Fecha de vencimiento");
+  const dueValue = dueIndex >= 0 ? String(form.fields[dueIndex].value || "") : "";
+  const dueDate = /^\d{4}-\d{2}-\d{2}/.test(dueValue) ? dueValue.slice(0, 10) : "";
 
   return (
     <div className="drawer-backdrop">
@@ -130,6 +135,18 @@ export function InvoiceEditor({ invoice, onClose, onSave, readOnly = false }) {
               onChange={(e) => handleRootChange("total", e.target.value)}
             />
           </label>
+          <UtilityReading fields={form.fields} />
+          {dueIndex >= 0 ? (
+            <label>
+              Vencimiento
+              <input
+                type="date"
+                value={dueDate}
+                disabled={readOnly}
+                onChange={(e) => handleFieldChange(dueIndex, "value", e.target.value)}
+              />
+            </label>
+          ) : null}
           <label>
             Estado
             <select
