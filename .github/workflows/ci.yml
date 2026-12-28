@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, 'feature/emcali-documento-equivalente']
   workflow_dispatch:
 
 concurrency:
@@ -14,6 +14,13 @@ permissions:
   contents: read
 
 jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash deploy/check-no-secrets.sh
+      - run: python3 deploy/verify.py
+      - run: bash -n deploy/bootstrap-ec2.sh && python3 deploy/promote.py --help
   test:
     name: Backend unit tests
     runs-on: ubuntu-latest
@@ -64,3 +71,8 @@ jobs:
         run: npm run build --workspace frontend
         env:
           VITE_API_URL: /api
+      - name: Verificar HTML, CSS y JS evaluados
+        working-directory: apps/frontend/dist
+        run: |
+          find . -type f | LC_ALL=C sort | sed 's|^./||' | xargs sha256sum | LC_ALL=C sort -k2 > "$RUNNER_TEMP/web"
+          LC_ALL=C sort -k2 ../../../deploy/web.sha256 | diff -u - "$RUNNER_TEMP/web"

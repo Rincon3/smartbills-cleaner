@@ -146,6 +146,28 @@ test("un documento equivalente de EMCALI no usa al proveedor tecnologico ni el r
   assert.equal(result.documentNumber === "cion", false);
 });
 
+test("EMCALI conserva la operación mensual aunque un abono reduzca el pago", () => {
+  const result = extractInvoiceFields(`
+    EMPRESAS MUNICIPALES DE CALI DOCUMENTO EQUIVALENTE ELECTRONICO 123456
+    TOTAL A PAGAR $ 90,000.00 + IVA .00
+    TOTAL OPERACIÓN MES 110,000.00 VALOR TOTAL 110,000.00 - Aplicación 20,000.00
+  `);
+  assert.equal(result.subtotal, 110000);
+  assert.equal(result.fields.find(field => field.label === "Subtotal").value, "110000.00");
+  assert.equal(result.total, 90000);
+});
+
+test("EMCALI separa cuentas vencidas del subtotal sin descontar el IVA dos veces", () => {
+  const result = extractInvoiceFields(`
+    EMPRESAS MUNICIPALES DE CALI DOCUMENTO EQUIVALENTE ELECTRONICO 123456
+    TOTAL A PAGAR $ 150,000.00 + IVA 500.00
+    TOTAL OPERACION MES $ 120.000,50 + Cuentas Vencidas 29,999.50
+  `);
+  assert.equal(result.subtotal, 120000.5);
+  assert.equal(result.total, 150000);
+  assert.equal(result.vat, 500);
+});
+
 test("el IVA de EMCALI sale de la linea + IVA y no del numero del documento", () => {
   const result = extractInvoiceFields(`
     EMPRESAS MUNICIPALES DE CALI E.I.C.E. E.S.P. Nit: 890.399.003-4

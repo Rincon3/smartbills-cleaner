@@ -137,13 +137,9 @@ invoiceRouter.get("/search", async (req, res) => {
 });
 
 invoiceRouter.get("/export", async (req, res) => {
-  const format = String(req.query.format || "csv").trim().toLowerCase();
-
-  if (format === "xlsx" || format === "xls") {
-    return res.status(400).json({ message: "Solo se admite formato CSV" });
-  }
-
-  if (format && format !== "csv") {
+  const { format = "csv", formato = "csv" } = req.query;
+  const acceptsCsv = (value) => typeof value === "string" && ["", "csv"].includes(value.trim().toLowerCase());
+  if (!acceptsCsv(format) || !acceptsCsv(formato)) {
     return res.status(400).json({ message: "Solo se admite formato CSV" });
   }
 

@@ -264,7 +264,9 @@ function extractEmcaliEquivalent(text) {
   const dueDate = parseSpanishMonthDate(source.match(/FECHA DE VENCIMIENTO\s+([A-Za-zÁÉÍÓÚáéíóúñ]+\s+\d{1,2}-\d{4})/i)?.[1]);
   const total = parseMoney(source.match(/TOTAL A PAGAR\s+\$\s*([\d.,]+)/i)?.[1]);
   const vat = parseMoney(source.match(/\+\s*IVA\s+(\.\d{1,2}|\d[\d.,]*)/i)?.[1]);
-  const subtotal = total != null && vat != null ? Number((total - vat).toFixed(2)) : null;
+  // Los abonos y saldos anteriores afectan el pago, no la operación del mes.
+  const monthlyAmount = parseMoney(source.match(/\bTOTAL OPERACI[OÓ]N MES\s*:?\s*\$?\s*([+-]?(?:\d[\d.,]*|\.\d+))(?=\s|$)/i)?.[1]);
+  const subtotal = monthlyAmount ?? (total != null && vat != null ? Number((total - vat).toFixed(2)) : null);
   const taxId = extractTaxId(source).replace(/\s/g, "");
   const supplier = "Empresas Municipales de Cali E.I.C.E. E.S.P.";
 

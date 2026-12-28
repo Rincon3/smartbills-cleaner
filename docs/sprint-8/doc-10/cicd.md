@@ -1,0 +1,12 @@
+# DOC-10 · Control de versiones y publicación
+
+La versión evaluada tiene 90 archivos en [runtime.sha256](../../../deploy/runtime.sha256) y tres recursos en [web.sha256](../../../deploy/web.sha256). El SHA del commit identifica la revisión completa. El manifiesto identifica el conjunto de ejecución, que puede permanecer idéntico tras editar documentación.
+
+## Procedimiento
+
+1. Evaluar el cambio en una rama. Tras las pruebas, revisar el manifiesto de fuentes contra el paquete de DOC-09. Para cambios de interfaz, comparar también los archivos de dist compilados con VITE_API_URL=/api. Actualizar las huellas solo tras revisar y aprobar las diferencias.
+2. [CI](../../../.github/workflows/ci.yml) verifica las fuentes, los archivos compilados, las pruebas unitarias y el control de secretos. Los PDF privados permanecen fuera de Git. La prueba que depende de ellos se ejecuta localmente.
+3. Tras integrar en main, esperar CI de push para el SHA exacto. Desde un checkout de confianza con gh y AWS CLI autenticados ejecutar `python3 deploy/promote.py "$(git rev-parse HEAD)"`. Sin --publish avanza el checkout remoto por fast-forward y comprueba los contenedores y HTTPS sin recrearlos. Si el contenido activo difiere, termina con error.
+4. Para publicar una revisión nueva y aprobada, ejecutar el mismo comando con --publish en una ventana de mantenimiento. [CD](../../../.github/workflows/cd.yml) ofrece una alternativa manual desde main con el SHA completo y credenciales AWS de Actions configuradas. Sin ellas falla expresamente. No guardar credenciales en Git. No se publica por push.
+5. [Promoción](../../../deploy/promote.py) exige CI exitosa, comprueba main localmente contra GitHub y de nuevo en EC2, serializa con flock y espera SSM. El [script de la instancia](../../../deploy/bootstrap-ec2.sh) verifica contenedores y HTTPS. Si cambian fuentes, prepara imágenes en un directorio aislado y verifica su contenido antes del cambio. Ante fallo de activación intenta volver a las imágenes before-SHA y devuelve error. Confirmar siempre el estado y el contenido activo antes de reintentar. El checkout puede haber avanzado aunque falle la activación.
+6. Cambios de esquema, proxy o infraestructura necesitan revisión separada. Las huellas de fuentes y web no certifican igualdad de todas las capas Docker ni sustituyen las pruebas de aceptación. Repetir la aceptación para cambios funcionales.
