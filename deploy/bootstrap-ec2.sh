@@ -37,22 +37,11 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cut -c67- deploy/runtime.sha256 | tar -cf - -T - | tar -xf - -C "$work"
 (cd "$work" && sha256sum -c /opt/smartbills/deploy/runtime.sha256 >/dev/null)
-for service in backend frontend; do
-  img=smartbills-prod-$service
-  docker tag "$(docker inspect -f '{{.Image}}' "$img-1")" "$img:before-$sha"
-done
+project=smartbills-prod
+source deploy/activation.sh
+snapshot
 docker build -q -t "smartbills-prod-backend:$sha" -f "$work/apps/backend/Dockerfile" "$work"
 docker build -q -t "smartbills-prod-frontend:$sha" --build-arg VITE_API_URL=/api -f "$work/apps/frontend/Dockerfile.prod" "$work"
 backend | docker run --rm -i --network none -w /app --entrypoint sha256sum "smartbills-prod-backend:$sha" -c - >/dev/null
 docker run --rm -i --network none -w /usr/share/nginx/html --entrypoint sha256sum "smartbills-prod-frontend:$sha" -c - < deploy/web.sha256 >/dev/null
-activate(){
-  for service in backend frontend; do
-    docker tag "smartbills-prod-$service:$1" "smartbills-prod-$service:latest" || return 1
-  done
-  dc up -d --no-build --no-deps --force-recreate --wait --wait-timeout 170 backend frontend
-}
-if ! activate "$sha" || ! verify; then
-  echo 'Fallo de activación. Restaurando imágenes anteriores' >&2
-  activate "before-$sha"
-  exit 1
-fi
+activate_checked

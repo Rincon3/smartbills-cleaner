@@ -6,17 +6,23 @@ on:
         description: SHA completo aprobado en main
         required: true
         type: string
-
+      mode:
+        description: Diagnóstico OIDC, identidad AWS, verificación o publicación
+        required: true
+        type: choice
+        default: claims
+        options: [claims, identity, verify, publish]
 permissions:
   contents: read
   actions: read
-
+  id-token: write
 concurrency:
   group: smartbills-production
   cancel-in-progress: false
-
 jobs:
-  publish:
+  promote:
+    name: CD / ${{ inputs.mode }}
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -24,17 +30,42 @@ jobs:
         env:
           APPROVED: ${{ inputs.sha }}
         run: test "$GITHUB_REF" = refs/heads/main && test "$APPROVED" = "$GITHUB_SHA"
-      - uses: actions/checkout@v4
+      - name: Identificar el sujeto OIDC sin imprimir el token
+        if: inputs.mode == 'claims'
+        run: |
+          python3 - <<'PY'
+          import os, base64, json, urllib.request
+          url = os.environ['ACTIONS_ID_TOKEN_REQUEST_URL'] + '&audience=sts.amazonaws.com'
+          req = urllib.request.Request(url, headers={'Authorization':'Bearer '+os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']})
+          payload = json.load(urllib.request.urlopen(req,timeout=15))['value'].split('.')[1]
+          claims = json.loads(base64.urlsafe_b64decode(payload+'==='))
+          for name in ('iss','aud','sub','ref'):
+              print(name,claims[name])
+          PY
+      - name: Asumir rol temporal de AWS
+        if: inputs.mode != 'claims'
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-2
+          role-session-name: SmartBills-${{ github.run_id }}
+          mask-aws-account-id: true
+          retry-max-attempts: 3
+      - name: Validar identidad sin invocar SSM
+        if: inputs.mode != 'claims'
+        run: |
+          arn=$(aws sts get-caller-identity --query Arn --output text)
+          [[ "$arn" == */SmartBillsGitHubDeploy/SmartBills-* ]]
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: inputs.mode == 'verify' || inputs.mode == 'publish'
         with:
           persist-credentials: false
-      - name: Publicar solo tras CI aprobada y esperar verificación SSM
+      - name: Exigir CI aprobada y esperar verificación SSM
+        if: inputs.mode == 'verify' || inputs.mode == 'publish'
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
           GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
         run: |
-          set -eu
-          : "${AWS_ACCESS_KEY_ID:?Falta identidad AWS para CD}"
-          : "${AWS_SECRET_ACCESS_KEY:?Falta credencial AWS para CD}"
-          python3 deploy/promote.py "$GITHUB_SHA" --publish
+          args=()
+          if [[ "$MODE" == publish ]]; then args+=(--publish); fi
+          python3 deploy/promote.py "$GITHUB_SHA" "${args[@]}"

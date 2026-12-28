@@ -79,3 +79,13 @@ jobs:
         run: |
           find . -type f | LC_ALL=C sort | sed 's|^./||' | xargs sha256sum | LC_ALL=C sort -k2 > "$RUNNER_TEMP/web"
           LC_ALL=C sort -k2 ../../../deploy/web.sha256 | diff -u - "$RUNNER_TEMP/web"
+
+  rollback:
+    name: Reversión aislada sin AWS
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: bash deploy/test-rollback.sh
